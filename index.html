@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Peel — print a few labels</title>
+  <meta name="description" content="Print one or a few labels on a partly used sheet, from your phone or computer.">
+  <meta name="theme-color" content="#1f5f8b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Emoji&family=Noto+Color+Emoji&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <h1>Peel</h1>
+      <div class="topbar-actions">
+        <button id="btn-feedback" class="ghost" type="button">Feedback</button>
+        <button id="btn-settings" class="ghost" type="button" aria-label="Settings">Settings</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" id="sheet-card" aria-labelledby="sheet-h">
+        <div class="card-head">
+          <h2 id="sheet-h">Label sheet</h2>
+          <button id="btn-new-sheet" class="small" type="button">New sheet</button>
+        </div>
+        <div class="row">
+          <label class="field grow">Label type
+            <select id="spec-select"></select>
+          </label>
+          <label class="field grow">Physical sheet
+            <select id="sheet-select"></select>
+          </label>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="What tapping a label does">
+          <button type="button" data-mode="mark" class="seg-btn" role="radio">Tap: mark used / free</button>
+          <button type="button" data-mode="pick" class="seg-btn" role="radio">Tap: choose where to print</button>
+        </div>
+        <div id="sheet-map" class="sheet-map" aria-live="polite"></div>
+        <p id="sheet-status" class="muted"></p>
+      </section>
+
+      <section class="card" id="add-card" aria-labelledby="add-h">
+        <div class="card-head">
+          <h2 id="add-h">Add a label</h2>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" data-kind="address" class="tab">Address</button>
+          <button type="button" role="tab" data-kind="return" class="tab">Return</button>
+          <button type="button" role="tab" data-kind="text" class="tab">Text</button>
+        </div>
+
+        <div id="panel-address" class="panel">
+          <div class="row wrap">
+            <button id="btn-contact" type="button" class="small" hidden>Pick a contact</button>
+            <button id="btn-paste" type="button" class="small">Paste an address</button>
+          </div>
+          <label class="field">Name<input id="a-name" autocomplete="off"></label>
+          <label class="field">Street<input id="a-line1" autocomplete="off"></label>
+          <label class="field">Apt, suite, PO box<input id="a-line2" autocomplete="off"></label>
+          <div class="row">
+            <label class="field grow">City<input id="a-city" autocomplete="off"></label>
+            <label class="field st">State<input id="a-state" maxlength="20" autocomplete="off"></label>
+            <label class="field zip">ZIP<input id="a-zip" inputmode="numeric" autocomplete="off"></label>
+          </div>
+        </div>
+
+        <div id="panel-return" class="panel" hidden>
+          <p class="muted" id="return-preview"></p>
+          <button id="btn-edit-return" type="button" class="small">Edit return address</button>
+        </div>
+
+        <div id="panel-text" class="panel" hidden>
+          <label class="field">Text (one line per row)<textarea id="t-text" rows="4"></textarea></label>
+        </div>
+
+        <div class="row wrap">
+          <label class="field emoji">Emoji (optional)<input id="emoji" maxlength="16" placeholder="e.g. 🎄" autocomplete="off"></label>
+          <label class="field">Emoji style
+            <select id="emoji-mode">
+              <option value="silhouette">Silhouette</option>
+              <option value="color">Color</option>
+            </select>
+          </label>
+          <label class="field copies">Copies<input id="copies" type="number" min="1" max="80" value="1"></label>
+        </div>
+        <div id="live-preview" class="live-preview" aria-label="Label preview"></div>
+        <button id="btn-add" type="button" class="primary wide">Add to sheet</button>
+        <div id="return-offer" class="offer" hidden>
+          <span>Add a return-address label too?</span>
+          <button id="btn-offer-yes" type="button" class="small">Add return label</button>
+          <button id="btn-offer-no" type="button" class="small ghost">No thanks</button>
+        </div>
+      </section>
+
+      <section class="card" id="queue-card" aria-labelledby="queue-h">
+        <div class="card-head">
+          <h2 id="queue-h">Ready to print</h2>
+          <button id="btn-clear-queue" type="button" class="small ghost">Clear</button>
+        </div>
+        <ol id="queue-list" class="queue"></ol>
+        <p id="queue-empty" class="muted">Nothing yet. Add a label above.</p>
+      </section>
+    </main>
+
+    <div class="printbar">
+      <button id="btn-howto" type="button" class="ghost">How to load</button>
+      <button id="btn-print" type="button" class="primary">Print</button>
+    </div>
+  </div>
+
+  <!-- Dialogs -->
+  <dialog id="dlg-load">
+    <form method="dialog">
+      <h2>Load the sheet</h2>
+      <p id="load-printer" class="muted"></p>
+      <ol id="load-steps"></ol>
+      <p id="load-note" class="muted"></p>
+      <div class="dlg-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="print" id="btn-load-print" class="primary">Sheet loaded, print</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-after">
+    <form method="dialog">
+      <h2>Did it print in the right place?</h2>
+      <p class="muted">Answering updates your sheet map.</p>
+      <div class="dlg-actions stack">
+        <button value="yes" class="primary">Yes, mark those labels used</button>
+        <button value="no">No, something was off</button>
+        <button value="skip" class="ghost">It didn't print</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-settings">
+    <form method="dialog" id="settings-form">
+      <h2>Settings</h2>
+      <h3>Printer</h3>
+      <label class="field">Printer<select id="s-printer"></select></label>
+      <div class="row">
+        <label class="field grow">Move right (mm)<input id="s-offx" type="number" step="0.25"></label>
+        <label class="field grow">Move down (mm)<input id="s-offy" type="number" step="0.25"></label>
+        <label class="field grow">Scale (%)<input id="s-scale" type="number" step="0.1" min="90" max="110"></label>
+      </div>
+      <p class="muted">Print the calibration page on plain paper, hold it over a label sheet against a window, and nudge until the outlines match.</p>
+      <button id="btn-calibrate" type="button" class="small">Print calibration page</button>
+
+      <h3>Labels</h3>
+      <label class="field">Nickname for the current label type<input id="s-nick" placeholder="e.g. Shipping 2x4"></label>
+      <label class="check"><input id="s-usps" type="checkbox"> USPS formatting (uppercase, no punctuation, standard abbreviations)</label>
+      <label class="check"><input id="s-sheetid" type="checkbox"> Print a tiny sheet ID in the top margin</label>
+      <label class="check"><input id="s-askreturn" type="checkbox"> Offer a return label after each address</label>
+
+      <h3>Return address</h3>
+      <label class="field">Name<input id="r-name"></label>
+      <label class="field">Street<input id="r-line1"></label>
+      <label class="field">Apt, suite, PO box<input id="r-line2"></label>
+      <div class="row">
+        <label class="field grow">City<input id="r-city"></label>
+        <label class="field st">State<input id="r-state" maxlength="20"></label>
+        <label class="field zip">ZIP<input id="r-zip" inputmode="numeric"></label>
+      </div>
+
+      <h3>Your data</h3>
+      <p class="muted">Everything stays on this device. No account. Use a backup file to move your sheets and settings between your Mac and phone.</p>
+      <div class="row wrap">
+        <button id="btn-export" type="button" class="small">Save backup file</button>
+        <label class="small filebtn">Restore from backup<input id="file-import" type="file" accept="application/json,.json" hidden></label>
+      </div>
+      <p class="muted small-print">Peel v<span id="app-version"></span> · <a href="PRIVACY.md" target="_blank" rel="noopener">Privacy</a></p>
+      <div class="dlg-actions">
+        <button value="close" class="primary">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-feedback">
+    <form method="dialog" id="feedback-form">
+      <h2>Feedback</h2>
+      <div class="seg" role="radiogroup" aria-label="Feedback type">
+        <button type="button" data-fb="bug" class="seg-btn" role="radio">Report a problem</button>
+        <button type="button" data-fb="idea" class="seg-btn" role="radio">Suggest a feature</button>
+      </div>
+      <label class="field">Short title<input id="fb-title" required></label>
+      <label class="field">What happened, or what would help?<textarea id="fb-body" rows="4"></textarea></label>
+      <fieldset class="optin">
+        <legend>Include (your choice)</legend>
+        <label class="check"><input id="fb-diag" type="checkbox"> Basic diagnostics (app version, browser, label type, printer offsets). No personal data.</label>
+        <label class="check"><input id="fb-history" type="checkbox"> Recent actions in the app (last 50 taps and prints; never addresses or text)</label>
+      </fieldset>
+      <details>
+        <summary>See exactly what will be sent</summary>
+        <pre id="fb-preview"></pre>
+      </details>
+      <p class="muted">This opens a GitHub issue you can edit before submitting. Add photos or screenshots there. GitHub notifies you when it's updated or closed.</p>
+      <div class="dlg-actions">
+        <button value="cancel" class="ghost">Cancel</button>
+        <button value="send" id="btn-fb-send" class="primary">Open in GitHub</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Built just before printing; hidden on screen -->
+  <div id="print-root" aria-hidden="true"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

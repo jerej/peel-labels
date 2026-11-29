@@ -1,0 +1,35 @@
+# Built against the legal-compliance-baseline skill.
+project: peel-labels
+baseline_version: 2026.11
+last_reviewed: 2026-11-29
+stage: personal prototype (not offered to the public)
+entity: individual (Jere Julian); form an LLC before any public release
+markets: [US]
+platforms: [web-pwa]
+personal_data:
+  - element: recipient and return addresses
+    purpose: printing labels
+    storage: browser localStorage on the user's device only
+    retention: until the user clears it; queue items removed after printing
+    vendors: []
+  - element: action history (event names, label spot numbers, settings values)
+    purpose: reproducing problems, only if the user opts in to a feedback report
+    storage: browser localStorage, last 50 entries
+    retention: rolling
+    vendors: [GitHub (only when the user submits an issue)]
+third_party_requests:
+  - GitHub Pages (hosting)
+  - Google Fonts (Noto Emoji, Noto Color Emoji)
+analytics: none
+ads: none
+accounts: none
+documents:
+  privacy: {path: PRIVACY.md, version: 0.1, effective: 2026-11-29}
+  terms: {status: todo, note: needed before public release}
+  trademark_notice: {path: README.md}
+  security_txt: {status: todo, note: add before public release}
+store_disclosures: not applicable (web app, no store listing)
+open_items:
+  - Terms of use and security.txt before any public release
+  - Self-host the emoji fonts to remove the Google Fonts request (privacy and offline)
+  - Accessibility check against WCAG 2.2 AA

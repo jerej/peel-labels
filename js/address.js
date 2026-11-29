@@ -1,0 +1,152 @@
+// Address helpers: USPS-style formatting, parsing pasted text, vCards and
+// Contact Picker results. Everything runs on the device; nothing is sent anywhere.
+
+const SUFFIX = {
+  STREET: 'ST', AVENUE: 'AVE', ROAD: 'RD', DRIVE: 'DR', LANE: 'LN', COURT: 'CT',
+  BOULEVARD: 'BLVD', CIRCLE: 'CIR', PLACE: 'PL', PARKWAY: 'PKWY', HIGHWAY: 'HWY',
+  TERRACE: 'TER', TRAIL: 'TRL', SQUARE: 'SQ', EXPRESSWAY: 'EXPY', FREEWAY: 'FWY',
+  POINT: 'PT', CROSSING: 'XING', MOUNTAIN: 'MTN', HEIGHTS: 'HTS', CENTER: 'CTR',
+  NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W',
+  NORTHEAST: 'NE', NORTHWEST: 'NW', SOUTHEAST: 'SE', SOUTHWEST: 'SW',
+  APARTMENT: 'APT', SUITE: 'STE', BUILDING: 'BLDG', FLOOR: 'FL', ROOM: 'RM',
+  DEPARTMENT: 'DEPT',
+};
+
+const STATES = {
+  ALABAMA: 'AL', ALASKA: 'AK', ARIZONA: 'AZ', ARKANSAS: 'AR', CALIFORNIA: 'CA', COLORADO: 'CO',
+  CONNECTICUT: 'CT', DELAWARE: 'DE', 'DISTRICT OF COLUMBIA': 'DC', FLORIDA: 'FL', GEORGIA: 'GA',
+  HAWAII: 'HI', IDAHO: 'ID', ILLINOIS: 'IL', INDIANA: 'IN', IOWA: 'IA', KANSAS: 'KS',
+  KENTUCKY: 'KY', LOUISIANA: 'LA', MAINE: 'ME', MARYLAND: 'MD', MASSACHUSETTS: 'MA',
+  MICHIGAN: 'MI', MINNESOTA: 'MN', MISSISSIPPI: 'MS', MISSOURI: 'MO', MONTANA: 'MT',
+  NEBRASKA: 'NE', NEVADA: 'NV', 'NEW HAMPSHIRE': 'NH', 'NEW JERSEY': 'NJ', 'NEW MEXICO': 'NM',
+  'NEW YORK': 'NY', 'NORTH CAROLINA': 'NC', 'NORTH DAKOTA': 'ND', OHIO: 'OH', OKLAHOMA: 'OK',
+  OREGON: 'OR', PENNSYLVANIA: 'PA', 'RHODE ISLAND': 'RI', 'SOUTH CAROLINA': 'SC',
+  'SOUTH DAKOTA': 'SD', TENNESSEE: 'TN', TEXAS: 'TX', UTAH: 'UT', VERMONT: 'VT',
+  VIRGINIA: 'VA', WASHINGTON: 'WA', 'WEST VIRGINIA': 'WV', WISCONSIN: 'WI', WYOMING: 'WY',
+  'PUERTO RICO': 'PR',
+};
+
+export function emptyAddress() {
+  return { name: '', line1: '', line2: '', city: '', state: '', zip: '' };
+}
+
+function uspsLine(s) {
+  let t = (s || '').toUpperCase();
+  t = t.replace(/\bP\.?\s*O\.?\s*BOX\b/g, 'PO BOX');
+  t = t.replace(/[.,]/g, ' ');
+  t = t.split(/\s+/).filter(Boolean).map((w) => SUFFIX[w] || w).join(' ');
+  return t;
+}
+
+function stateCode(s) {
+  const t = (s || '').trim().toUpperCase().replace(/\./g, '');
+  return STATES[t] || t;
+}
+
+// Returns the printable lines for an address.
+export function addressLines(a, usps) {
+  const lines = [];
+  if (usps) {
+    if (a.name) lines.push(a.name.toUpperCase().replace(/[.,]/g, ''));
+    if (a.line1) lines.push(uspsLine(a.line1));
+    if (a.line2) lines.push(uspsLine(a.line2));
+    const last = [a.city && a.city.toUpperCase().replace(/[.,]/g, ''), stateCode(a.state), a.zip]
+      .filter(Boolean).join(' ');
+    if (last) lines.push(last.replace(/\s+/g, ' ').trim());
+  } else {
+    if (a.name) lines.push(a.name);
+    if (a.line1) lines.push(a.line1);
+    if (a.line2) lines.push(a.line2);
+    const cs = [a.city, a.state].filter(Boolean).join(', ');
+    const last = [cs, a.zip].filter(Boolean).join(' ');
+    if (last) lines.push(last);
+  }
+  return lines;
+}
+
+const LAST_LINE = /^(.*?)[,\s]+([A-Za-z]{2}|[A-Za-z]+(?:\s[A-Za-z]+)?)[,\s]+(\d{5}(?:-\d{4})?)\s*(?:USA|US|United States)?$/i;
+
+// Parse a pasted block like:
+//   Jane Doe
+//   123 Main St Apt 4
+//   Raleigh, NC 27601
+export function parseAddressText(text) {
+  const a = emptyAddress();
+  if (!text) return a;
+  let lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  // One-line form: "Jane Doe, 123 Main St, Raleigh, NC 27601"
+  if (lines.length === 1 && lines[0].split(',').length >= 3) {
+    const parts = lines[0].split(',').map((p) => p.trim());
+    const stZip = parts.pop();
+    const city = parts.pop();
+    lines = [...parts, `${city}, ${stZip}`];
+  }
+  lines = lines.filter((l) => !/^(usa|us|united states)$/i.test(l));
+  const lastIdx = lines.findIndex((l) => LAST_LINE.test(l));
+  if (lastIdx === -1) {
+    a.name = lines[0] || '';
+    a.line1 = lines[1] || '';
+    a.line2 = lines.slice(2).join(' ');
+    return a;
+  }
+  const m = lines[lastIdx].match(LAST_LINE);
+  a.city = m[1].replace(/,$/, '').trim();
+  a.state = stateCode(m[2]);
+  a.zip = m[3];
+  const before = lines.slice(0, lastIdx);
+  if (before.length >= 3) {
+    a.name = before[0]; a.line1 = before[1]; a.line2 = before.slice(2).join(' ');
+  } else if (before.length === 2) {
+    if (/^\d/.test(before[0]) || /^po box/i.test(before[0])) { a.line1 = before[0]; a.line2 = before[1]; }
+    else { a.name = before[0]; a.line1 = before[1]; }
+  } else if (before.length === 1) {
+    a.line1 = before[0];
+  }
+  return a;
+}
+
+// Minimal vCard (3.0/4.0) reader: FN/N and the first ADR.
+export function parseVCard(text) {
+  const a = emptyAddress();
+  if (!text) return a;
+  const unfolded = text.replace(/\r?\n[ \t]/g, '');
+  const lines = unfolded.split(/\r?\n/);
+  let n = null;
+  for (const raw of lines) {
+    const idx = raw.indexOf(':');
+    if (idx < 0) continue;
+    const key = raw.slice(0, idx).toUpperCase();
+    const val = raw.slice(idx + 1).replace(/\\,/g, ',').replace(/\\n/gi, ' ').replace(/\\;/g, ';');
+    const base = key.split(';')[0].split('.').pop();
+    if (base === 'FN' && !a.name) a.name = val.trim();
+    if (base === 'N' && !n) n = val.split(';');
+    if (base === 'ADR' && !a.line1) {
+      const p = val.split(';');
+      const street = (p[2] || '').split(/\n/);
+      a.line1 = (street[0] || '').trim();
+      a.line2 = [p[1], street.slice(1).join(' ')].filter(Boolean).join(' ').trim();
+      a.city = (p[3] || '').trim();
+      a.state = stateCode(p[4] || '');
+      a.zip = (p[5] || '').trim();
+    }
+  }
+  if (!a.name && n) a.name = [n[1], n[0]].filter(Boolean).join(' ').trim();
+  return a;
+}
+
+// Chrome on Android Contact Picker result -> address.
+export function fromContactPicker(c) {
+  const a = emptyAddress();
+  a.name = (c.name && c.name[0]) || '';
+  const ad = c.address && c.address[0];
+  if (ad) {
+    const lines = ad.addressLine || [];
+    a.line1 = lines[0] || '';
+    a.line2 = lines.slice(1).join(' ');
+    a.city = ad.city || '';
+    a.state = stateCode(ad.region || '');
+    a.zip = ad.postalCode || '';
+    if (!a.name && ad.recipient) a.name = ad.recipient;
+  }
+  return a;
+}
