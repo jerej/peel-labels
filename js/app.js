@@ -2,7 +2,7 @@ import { SPECS, PRINTERS } from './specs.js';
 import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPickedAddress, ADDRESS_FIELDS, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 const EMOJI_PICKER_URL = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
@@ -739,8 +739,21 @@ bind();
 renderAll();
 checkLostPick();
 consumeShare();
+$('#ver').textContent = `v${VERSION}`;
+
+// Updates: an installed app can stay open for days. Check for a new version whenever
+// Peel comes to the foreground, and offer a one-tap reload when one is ready.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+  }).catch((e) => console.warn('SW', e));
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) $('#update-bar').hidden = false;
+  });
+  $('#btn-reload').addEventListener('click', () => location.reload());
 }
 
 // Exposed for tests only.

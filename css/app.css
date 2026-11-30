@@ -106,6 +106,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .live-preview .lp-to { font-size: 13px; line-height: 1.25; margin: 1.25em 0 0 30%; white-space: nowrap; }
 .live-preview .lp-corner { position: absolute; top: 8px; right: 12px; font-size: 22px; }
 .return-opts { margin-top: 4px; }
+.ver { font-size: 0.7rem; font-weight: 400; color: var(--muted); }
+.update-bar {
+  position: fixed; left: 12px; right: 12px; bottom: 84px; z-index: 21; display: flex; gap: 10px;
+  align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px;
+  background: var(--accent-soft); border: 1px solid var(--accent);
+}
 .emoji-pick { display: flex; gap: 6px; align-items: center; }
 .emoji-btn { font-size: 1.5rem; min-width: 72px; padding: 4px 12px; color: var(--ink); }
 #dlg-emoji { padding: 12px; }

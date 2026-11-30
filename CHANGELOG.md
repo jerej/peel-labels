@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-11-29
+
+- Updates reach the installed app: Peel checks for a new version whenever it comes to the foreground and shows "A new version of Peel is ready — Reload".
+- Version number shown next to the app name, so feedback reports and screenshots show which build you're on.
+- Issue #1 (contact not filled): the report came from v0.2.0, before the contact-picker fix in v0.2.1 had reached the phone.
+
 ## 0.3.0 — 2026-11-29
 
 - Emoji field is now a picker with search, categories, skin tones and recently used (emoji-picker-element, Apache-2.0, loaded from jsDelivr on first use and cached for offline). A Remove button clears it. If the picker can't load, you can type or paste an emoji instead.

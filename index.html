@@ -17,7 +17,7 @@
 <body>
   <div id="app">
     <header class="topbar">
-      <h1>Peel</h1>
+      <h1>Peel <span id="ver" class="ver"></span></h1>
       <div class="topbar-actions">
         <button id="btn-feedback" class="ghost" type="button">Feedback</button>
         <button id="btn-settings" class="ghost" type="button" aria-label="Settings">Settings</button>
@@ -228,6 +228,11 @@
       </div>
     </div>
   </dialog>
+
+  <div id="update-bar" class="update-bar" role="status" hidden>
+    <span>A new version of Peel is ready.</span>
+    <button type="button" id="btn-reload" class="small primary">Reload</button>
+  </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
