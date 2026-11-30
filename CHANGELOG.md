@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 — 2026-11-29
+
+- Privacy page is now a readable web page (privacy.html) instead of raw markdown.
+- Updates arrive right away: the app no longer reuses GitHub Pages' 10-minute cached copies of its own files when checking for a new version.
+
 ## 0.3.1 — 2026-11-29
 
 - Updates reach the installed app: Peel checks for a new version whenever it comes to the foreground and shows "A new version of Peel is ready — Reload".

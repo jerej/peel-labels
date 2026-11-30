@@ -2,7 +2,7 @@ import { SPECS, PRINTERS } from './specs.js';
 import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPickedAddress, ADDRESS_FIELDS, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 
-export const VERSION = '0.3.1';
+export const VERSION = '0.3.2';
 const EMOJI_PICKER_URL = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 

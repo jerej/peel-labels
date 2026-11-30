@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacy — Peel</title>
+  <meta name="theme-color" content="#1f5f8b">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    body { padding-bottom: 24px; }
+    .doc { max-width: 720px; margin: 0 auto; padding: 16px; line-height: 1.55; }
+    .doc h1 { font-size: 1.4rem; margin: 0.4rem 0; }
+    .doc h2 { font-size: 1.1rem; margin: 1.6rem 0 0.5rem; }
+    .doc table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .doc th, .doc td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--line); }
+    .doc th { color: var(--muted); font-weight: 600; }
+    .doc ul { padding-left: 1.2rem; }
+    .doc li { margin: 0.4rem 0; }
+    .doc a { color: var(--accent); }
+    .back { display: inline-block; margin-bottom: 8px; }
+    @media (max-width: 520px) {
+      .doc table, .doc thead, .doc tbody, .doc tr, .doc th, .doc td { display: block; }
+      .doc thead { display: none; }
+      .doc tr { border-bottom: 1px solid var(--line); padding: 6px 0; }
+      .doc td { border: none; padding: 2px 0; }
+      .doc td:first-child { font-weight: 600; }
+      .doc td:nth-child(2)::before { content: "Where: "; color: var(--muted); }
+      .doc td:nth-child(3)::before { content: "How long: "; color: var(--muted); }
+    }
+  </style>
+</head>
+<body>
+  <main class="doc">
+    <a class="back" href="./">← Back to Peel</a>
+    <h1>Peel privacy notice</h1>
+    <p class="muted">Effective 2026-11-29 · Version 0.1 (personal prototype)</p>
+
+    <p><strong>Summary:</strong> Peel runs entirely in your browser. There is no account, no server database and no analytics. Your addresses stay on your device.</p>
+
+    <h2>What Peel stores, and where</h2>
+    <table>
+      <thead><tr><th>Data</th><th>Where it lives</th><th>How long</th></tr></thead>
+      <tbody>
+        <tr><td>Label sheets (which spots are used), settings, printer offsets</td><td>Your browser's local storage on that device</td><td>Until you clear site data or uninstall</td></tr>
+        <tr><td>Your return address</td><td>Same, on that device only</td><td>Same</td></tr>
+        <tr><td>Labels waiting to print</td><td>Same; removed once you confirm they printed</td><td>Until printed or removed</td></tr>
+        <tr><td>Recent actions (last 50: taps, prints, settings changes; never addresses or label text)</td><td>Same, on that device only</td><td>Rolling 50 entries</td></tr>
+        <tr><td>Contacts you pick or share</td><td>Read once to fill the form; not stored unless you add the label</td><td>—</td></tr>
+      </tbody>
+    </table>
+
+    <h2>What leaves your device</h2>
+    <ul>
+      <li><strong>Nothing, by default.</strong> The app files are served from GitHub Pages, the emoji fonts come from Google Fonts, and the emoji picker and its emoji list come from the jsDelivr CDN the first time you open it. Like any website, those hosts see standard request information such as your IP address. Your emoji searches stay on your device.</li>
+      <li><strong>Feedback, only if you send it.</strong> "Feedback" opens a pre-filled GitHub issue. Diagnostics and recent actions are included only if you tick those boxes, and you can see and edit everything before you submit. GitHub's privacy statement applies to issues.</li>
+      <li><strong>Backup files</strong> you save are ordinary files on your device; you decide where they go.</li>
+    </ul>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>Delete everything: clear site data for this site in your browser, or uninstall the app.</li>
+      <li>Contacts: Peel uses the browser's contact picker, which shares only the contact you choose, only when you tap the button.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>Open an issue at <a href="https://github.com/jerej/peel-labels/issues" rel="noopener">github.com/jerej/peel-labels/issues</a>.</p>
+  </main>
+</body>
+</html>

@@ -1,8 +1,9 @@
 // Peel service worker: offline app shell + Android "Share to Peel".
-const VERSION = 'peel-0.3.1';
+const VERSION = 'peel-0.3.2';
 const SHELL = [
   './',
   './index.html',
+  './privacy.html',
   './css/app.css',
   './js/app.js',
   './js/specs.js',
@@ -15,7 +16,10 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' skips the browser's HTTP cache so a new version never installs stale files.
+  event.waitUntil(caches.open(VERSION)
+    .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -50,9 +54,11 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   // Same-origin: network first so updates show up, cache as fallback for offline.
+  // cache: 'no-cache' revalidates with the server instead of trusting GitHub Pages'
+  // 10-minute cache, so a new version shows up on the next open.
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(event.request, copy));
