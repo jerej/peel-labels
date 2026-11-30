@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-11-29
+
+- Landing page for the public-interest test at `/landing/`: a working sheet demo, how it works, pricing preview, and a waitlist form (email, what you'd print, whether you have a partly used sheet now, devices, printer, beta opt-in, Pro reservation with no payment).
+- Feedback without an account: when a feedback form is configured, reports go straight to the developer. Asking for a reply by email is optional. GitHub issues remain an option.
+- Feedback dialog's Cancel button no longer requires a title first.
+- `js/config.js` holds form IDs and the optional cookieless visit counter; see `docs/SETUP-FORMS.md`.
+- Privacy notice v0.2 covers the waitlist, feedback form and visit counting.
+
 ## 0.3.4 — 2026-11-29
 
 - Issue #4 (and #1, #2): on this phone, Chrome's contact picker answers with an empty list within a second, while the picker is still on screen. Peel now spots that, explains it in a message that stays until you dismiss it, and switches the button to "From Contacts…", which shows the Share steps (Contacts → person → Share → Peel). "Try the picker anyway" is still there, and a new Chrome version gets a fresh try automatically.

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Peel: print one label, keep the rest of the sheet</title>
+  <meta name="description" content="Peel remembers which labels you've used on each sheet, prints in the next free spots, and shows how to load your printer. From your phone or computer.">
+  <meta name="theme-color" content="#1f5f8b">
+  <meta property="og:title" content="Peel: print one label, keep the rest of the sheet">
+  <meta property="og:description" content="Stop wasting half-used label sheets. Print one or a few labels from your phone or computer.">
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="./"><img src="../icons/icon.svg" alt="" width="28" height="28"> Peel</a>
+    <nav>
+      <a href="#waitlist">Join the waitlist</a>
+      <a class="quiet" href="../">Try the beta</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Print one label. Keep the rest of the sheet.</h1>
+      <div class="hero-text">
+        <p class="lede">Peel remembers which labels you've already peeled off, prints in the next free spots, and shows exactly how to load your printer so it lands right the first time. From your phone or your computer.</p>
+        <div class="actions">
+          <a class="btn primary" href="#waitlist">Join the waitlist</a>
+          <a class="btn" href="../">Try the free beta</a>
+        </div>
+        <p class="fine">Beta works today in Chrome on Android and on Mac or Windows computers.</p>
+      </div>
+
+      <figure class="demo" aria-labelledby="demo-cap">
+        <div class="sheet" id="sheet" role="group" aria-label="Sample sheet of ten 2 by 4 inch labels"></div>
+        <figcaption id="demo-cap">
+          <span id="demo-status">Tap a label to peel it off.</span>
+          The <span class="mark">outlined</span> spots are where your next two labels print.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="how" aria-labelledby="how-h">
+      <h2 id="how-h">How it works</h2>
+      <ol class="steps">
+        <li>
+          <h3>Tell Peel what's left on the sheet</h3>
+          <p>Tap the labels you've already used. Peel keeps a map of every partly used sheet in your drawer and prints a tiny sheet ID in the margin so you can match paper to app.</p>
+        </li>
+        <li>
+          <h3>Add the address</h3>
+          <p>Type or paste it, or share a contact straight from your phone's Contacts app. Peel formats it the way the Postal Service prefers and can add your return address.</p>
+        </li>
+        <li>
+          <h3>Load the sheet the way Peel shows you</h3>
+          <p>Which tray, which side up, which edge first, for your printer. A one-time calibration page lines everything up to the millimeter.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="why" aria-labelledby="why-h">
+      <h2 id="why-h">Made for the label or two you actually need</h2>
+      <dl class="points">
+        <div><dt>Holiday cards</dt><dd>Return address top left and the recipient below, on one 2"×4" label. Silhouette or color emoji if you like.</dd></div>
+        <div><dt>Small shops</dt><dd>Print each order's label from your phone the moment it sells, on the sheet already in the printer.</dd></div>
+        <div><dt>Home and office</dt><dd>Jar, file and bin labels, one at a time, without throwing away the other twenty-nine.</dd></div>
+      </dl>
+    </section>
+
+    <section class="privacy" aria-labelledby="priv-h">
+      <h2 id="priv-h">Your addresses stay on your device</h2>
+      <p>No account to print. No ads, no tracking. Peel reads one contact when you choose it and keeps nothing on a server. <a href="../privacy.html">Read the privacy notice</a>.</p>
+    </section>
+
+    <section class="pricing" aria-labelledby="price-h">
+      <h2 id="price-h">What it will cost</h2>
+      <div class="plans">
+        <div class="plan">
+          <h3>Free</h3>
+          <p class="price">$0</p>
+          <ul>
+            <li>Sheet memory for every label type</li>
+            <li>Printer loading guide and calibration</li>
+            <li>Address and return labels, USPS formatting</li>
+            <li>Silhouette emoji, three saved templates</li>
+          </ul>
+        </div>
+        <div class="plan pro">
+          <h3>Pro, one-time</h3>
+          <p class="price"><span id="early-price">$7.99</span> <span class="was">early price</span></p>
+          <ul>
+            <li>Everything in Free</li>
+            <li>Envelopes and custom holiday-card sizes</li>
+            <li>Color emoji and unlimited templates</li>
+            <li>Batch printing from a list</li>
+          </ul>
+          <a class="btn primary" href="#waitlist" id="reserve-link">Reserve Pro</a>
+          <p class="fine">Reserving is free. No payment now.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="join" id="waitlist" aria-labelledby="join-h">
+      <h2 id="join-h">Join the waitlist</h2>
+      <p>Get an email when Peel launches, and a spot in the December holiday-card beta if you want one.</p>
+      <form id="waitlist-form" novalidate>
+        <label class="field">Email
+          <input type="email" name="email" autocomplete="email" required>
+        </label>
+
+        <fieldset>
+          <legend>What would you print? <span class="opt">(optional)</span></legend>
+          <label class="check"><input type="checkbox" name="uses" value="holiday-cards"> Holiday cards and invitations</label>
+          <label class="check"><input type="checkbox" name="uses" value="small-business"> Orders for a small business</label>
+          <label class="check"><input type="checkbox" name="uses" value="home-organizing"> Home and organizing</label>
+          <label class="check"><input type="checkbox" name="uses" value="office-mail"> Office mail</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Is there a partly used sheet of labels in your house right now?</legend>
+          <label class="check"><input type="radio" name="partialSheet" value="yes"> Yes</label>
+          <label class="check"><input type="radio" name="partialSheet" value="no"> No</label>
+          <label class="check"><input type="radio" name="partialSheet" value="not-sure"> Not sure</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>What would you print from? <span class="opt">(optional)</span></legend>
+          <label class="check"><input type="checkbox" name="devices" value="iphone"> iPhone</label>
+          <label class="check"><input type="checkbox" name="devices" value="android"> Android</label>
+          <label class="check"><input type="checkbox" name="devices" value="mac"> Mac</label>
+          <label class="check"><input type="checkbox" name="devices" value="windows"> Windows</label>
+        </fieldset>
+
+        <label class="field">Printer brand and model <span class="opt">(optional)</span>
+          <input type="text" name="printer" autocomplete="off" placeholder="e.g. HP OfficeJet 8015">
+        </label>
+
+        <label class="check"><input type="checkbox" name="beta" value="yes"> I'd like to try the beta for holiday cards this December</label>
+        <label class="check"><input type="checkbox" name="reservePro" value="yes" id="reserve-box"> Reserve Pro at the early price (no payment now)</label>
+
+        <p class="fine">We use your email only for Peel launch and beta news, and delete it on request. <a href="../privacy.html">Privacy notice</a>.</p>
+        <button class="btn primary" type="submit" id="join-btn">Join the waitlist</button>
+        <p id="join-msg" class="msg" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Questions</h2>
+      <details><summary>Which labels does it support?</summary><p>Avery 18163 and its 2"×4" twins (5163, 8163 and more), 5160-style address labels, 5167 return-address labels and 5164 shipping labels today. More sizes, envelopes and custom sizes are coming.</p></details>
+      <details><summary>Which printers work?</summary><p>Any printer your phone or computer can already print to. Peel's loading guide starts with the Brother MFC-L3750CDW and learns other models from the calibration page.</p></details>
+      <details><summary>Does it work on iPhone?</summary><p>Not yet in the beta. If you use an iPhone, say so when you join the waitlist; it helps decide what comes first.</p></details>
+      <details><summary>Do I need an account?</summary><p>No. Everything stays on your device. An account will only appear if you later want to sync between devices.</p></details>
+      <details><summary>Is Peel made by Avery?</summary><p>No. Peel is an independent project and isn't affiliated with Avery Products Corporation. Avery is their trademark; we use label numbers only to say which sheets fit.</p></details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Peel is an independent personal project by Jere Julian.</p>
+    <p class="links"><a href="../privacy.html">Privacy</a><a href="https://github.com/jerej/peel-labels">Source code</a></p>
+  </footer>
+
+  <script type="module" src="landing.js"></script>
+</body>
+</html>

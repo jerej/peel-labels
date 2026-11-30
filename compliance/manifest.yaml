@@ -2,7 +2,7 @@
 project: peel-labels
 baseline_version: 2026.11
 last_reviewed: 2026-11-29
-stage: personal prototype (not offered to the public)
+stage: beta (waitlist page and small public beta, Dec 2026)
 entity: individual (Jere Julian); form an LLC before any public release
 markets: [US]
 platforms: [web-pwa]
@@ -21,16 +21,21 @@ third_party_requests:
   - GitHub Pages (hosting)
   - Google Fonts (Noto Emoji, Noto Color Emoji)
   - jsDelivr CDN (emoji-picker-element and its emoji data, Apache-2.0)
+  - Formspree (waitlist and feedback forms, emails submissions to the developer)
+  - GoatCounter (optional, cookieless visit counts on the landing page)
+  - Google Fonts (Atkinson Hyperlegible Next on the landing page)
 analytics: none
 ads: none
 accounts: none
 documents:
-  privacy: {path: PRIVACY.md, version: 0.1, effective: 2026-11-29}
+  privacy: {path: privacy.html + PRIVACY.md, version: 0.2, effective: 2026-11-29}
   terms: {status: todo, note: needed before public release}
   trademark_notice: {path: README.md}
   security_txt: {status: todo, note: add before public release}
 store_disclosures: not applicable (web app, no store listing)
 open_items:
+  - Waitlist data: delete after the launch decision (target late Dec 2026); add Formspree to a subprocessor list before public launch
+  - Terms of use before taking payment or opening the beta widely
   - Terms of use and security.txt before any public release
   - Self-host the emoji fonts and emoji picker to remove third-party requests (privacy and offline)
   - Accessibility check against WCAG 2.2 AA

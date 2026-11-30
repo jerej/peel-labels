@@ -1,6 +1,6 @@
 # Peel privacy notice
 
-Effective: 2026-11-29 · Version 0.1 (personal prototype)
+Effective: 2026-11-29 · Version 0.2 (beta)
 
 **Summary:** Peel runs entirely in your browser. There is no account, no server database and no analytics. Your addresses stay on your device.
 
@@ -17,13 +17,18 @@ Effective: 2026-11-29 · Version 0.1 (personal prototype)
 ## What leaves your device
 
 - **Nothing, by default.** The app files are served from GitHub Pages, the emoji fonts come from Google Fonts, and the emoji picker and its emoji list come from the jsDelivr CDN the first time you open it. Like any website, those hosts see standard request information such as your IP address. Your emoji searches stay on your device.
-- **Feedback, only if you send it.** "Feedback" opens a pre-filled GitHub issue. Diagnostics and recent actions are included only if you tick those boxes, and you can see and edit everything before you submit. GitHub's privacy statement applies to issues.
+- **Feedback, only if you send it.** Feedback goes privately to Peel's developer through Formspree, a form service that emails each report to the developer, or, if you choose, as a GitHub issue. Diagnostics and recent actions are included only if you tick those boxes, and you can see everything before you send. Your email is included only if you ask for a reply. GitHub's privacy statement applies to issues.
 - **Backup files** you save are ordinary files on your device; you decide where they go.
+
+## If you join the waitlist
+
+The waitlist page asks for your email and a few optional answers (what you'd print, your devices and printer, and whether you want the beta or to reserve Pro). Formspree delivers them to Peel's developer by email. They're used only to measure interest and to send Peel launch and beta news. We delete waitlist details after the launch decision, or sooner if you ask, and never sell or share them. The waitlist page may count visits with GoatCounter, which uses no cookies and stores no personal data.
 
 ## Your choices
 
 - Delete everything: clear site data for this site in your browser, or uninstall the app.
 - Contacts: Peel uses the browser's contact picker, which shares only the contact you choose, only when you tap the button.
+- Waitlist or feedback email: ask to be removed by replying to any Peel email or opening an issue on GitHub.
 
 ## Contact
 
