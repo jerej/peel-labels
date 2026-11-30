@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 — 2026-11-29
+
+- Issue #2 (contact still not filled on v0.3.1): the report logged no contact step, which leaves two unlogged cases: the picker returned an empty list, or it never answered. Both are now logged (contact-pick-start, contact-empty-result, contact-pick-hung) with a clear message on screen.
+
 ## 0.3.2 — 2026-11-29
 
 - Privacy page is now a readable web page (privacy.html) instead of raw markdown.

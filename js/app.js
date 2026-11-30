@@ -2,7 +2,7 @@ import { SPECS, PRINTERS } from './specs.js';
 import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPickedAddress, ADDRESS_FIELDS, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 
-export const VERSION = '0.3.2';
+export const VERSION = '0.3.3';
 const EMOJI_PICKER_URL = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
@@ -508,10 +508,15 @@ async function pickContact() {
     if (!props.includes('address')) toast("This phone's contact picker can't share addresses; only the name will fill in.", 4000);
   } catch (e) { /* use defaults */ }
   try { localStorage.setItem(PICK_FLAG, String(Date.now())); } catch (e) { /* ignore */ }
+  logAction(state, 'contact-pick-start', { props, installed: window.matchMedia('(display-mode: standalone)').matches });
+  persist();
+  ui.pickPending = Date.now();
   let contacts;
   try {
     contacts = await navigator.contacts.select(props, { multiple: false });
+    ui.pickPending = 0;
   } catch (e) {
+    ui.pickPending = 0;
     localStorage.removeItem(PICK_FLAG);
     logAction(state, 'contact-error', { error: e.name, message: String(e.message).slice(0, 120) });
     persist();
@@ -519,7 +524,12 @@ async function pickContact() {
     return;
   }
   localStorage.removeItem(PICK_FLAG);
-  if (!contacts || !contacts.length) { toast('No contact chosen.'); return; }
+  if (!contacts || !contacts.length) {
+    logAction(state, 'contact-empty-result', { type: Array.isArray(contacts) ? 'array' : typeof contacts, length: contacts ? contacts.length : null });
+    persist();
+    toast('The picker returned no contact, even if you chose one. Try Contacts > Share > Peel instead.', 6000);
+    return;
+  }
   const c = contacts[0];
   const a = fromContactPicker(c);
   const filled = Object.keys(a).filter((k) => a[k]);
@@ -534,6 +544,19 @@ async function pickContact() {
     toast('Filled in from your contact. Check it, then Add to sheet.');
   }
 }
+
+// If the picker closes but its promise never settles, record it.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !ui.pickPending) return;
+  const started = ui.pickPending;
+  setTimeout(() => {
+    if (ui.pickPending === started) {
+      logAction(state, 'contact-pick-hung', { waitedMs: Date.now() - started });
+      persist();
+      toast('The contact picker closed without sending anything back. Try Contacts > Share > Peel instead.', 6000);
+    }
+  }, 4000);
+});
 
 // If Android restarted Peel while the picker was open, the result is lost. Say so.
 function checkLostPick() {
