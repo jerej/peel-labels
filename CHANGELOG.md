@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4 — 2026-11-29
+
+- Issue #4 (and #1, #2): on this phone, Chrome's contact picker answers with an empty list within a second, while the picker is still on screen. Peel now spots that, explains it in a message that stays until you dismiss it, and switches the button to "From Contacts…", which shows the Share steps (Contacts → person → Share → Peel). "Try the picker anyway" is still there, and a new Chrome version gets a fresh try automatically.
+- Issue #3: sharing a contact as text no longer brings in field labels. Labels like "Name:", "Home:" and "Address:" are stripped; phone numbers, emails, websites and birthdays are dropped; "street, city, ST ZIP" on one line is split correctly.
+- Contact problems now show in a message box instead of a quick pop-up that could disappear behind the picker.
+
 ## 0.3.3 — 2026-11-29
 
 - Issue #2 (contact still not filled on v0.3.1): the report logged no contact step, which leaves two unlogged cases: the picker returned an empty list, or it never answered. Both are now logged (contact-pick-start, contact-empty-result, contact-pick-hung) with a clear message on screen.

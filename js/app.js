@@ -2,7 +2,7 @@ import { SPECS, PRINTERS } from './specs.js';
 import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPickedAddress, ADDRESS_FIELDS, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 
-export const VERSION = '0.3.3';
+export const VERSION = '0.3.4';
 const EMOJI_PICKER_URL = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
@@ -488,6 +488,50 @@ async function openEmojiPicker() {
 }
 
 const PICK_FLAG = 'peel.picking';
+const chromeMajor = () => ((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '');
+
+// A message that stays until dismissed (toasts can hide behind the picker).
+function showInfo(title, html, alt = null) {
+  $('#info-h').textContent = title;
+  $('#info-body').innerHTML = html;
+  const altBtn = $('#btn-info-alt');
+  altBtn.hidden = !alt;
+  if (alt) altBtn.textContent = alt.label;
+  showInfo.onAlt = alt ? alt.run : null;
+  openDlg('#dlg-info');
+}
+
+const SHARE_STEPS = `<ol>
+  <li>Open the <strong>Contacts</strong> app and tap the person.</li>
+  <li>Tap <strong>Share</strong>.</li>
+  <li>Choose <strong>Peel</strong>. If asked for a format, choose <strong>vCard file</strong>; text works too.</li>
+</ol>
+<p class="muted">Peel opens with the address filled in. Check it, then Add to sheet.</p>`;
+
+function pickerKnownBroken() {
+  const b = state.settings.pickerBroken;
+  return Boolean(b && b.chrome === chromeMajor());
+}
+
+function renderContactButton() {
+  const btn = $('#btn-contact');
+  btn.textContent = pickerKnownBroken() ? 'From Contacts…' : 'Pick a contact';
+}
+
+function showShareHelp(reason) {
+  const intro = reason === 'broken'
+    ? "<p>Chrome's contact picker on this phone isn't sending contacts back to Peel. It answers before you finish choosing. Use Share instead:</p>"
+    : '<p>To fill an address from your contacts:</p>';
+  showInfo('Add an address from Contacts', intro + SHARE_STEPS, {
+    label: 'Try the picker anyway',
+    run: () => pickContact(true),
+  });
+}
+
+function onContactButton() {
+  if (pickerKnownBroken()) showShareHelp('known');
+  else pickContact();
+}
 
 // Field names (never values) that came back from the picker, for troubleshooting.
 function describePick(c) {
@@ -500,7 +544,8 @@ function describePick(c) {
   };
 }
 
-async function pickContact() {
+async function pickContact(force = false) {
+  const t0 = Date.now();
   let props = ['name', 'address'];
   try {
     const supported = await navigator.contacts.getProperties();
@@ -520,14 +565,23 @@ async function pickContact() {
     localStorage.removeItem(PICK_FLAG);
     logAction(state, 'contact-error', { error: e.name, message: String(e.message).slice(0, 120) });
     persist();
-    toast(`Contact picker error: ${e.name}. Try Contacts > Share > Peel instead.`, 5000);
+    showInfo('The contact picker failed', `<p>Chrome reported: ${esc(e.name)}.</p><p>Use Share instead:</p>${SHARE_STEPS}`);
     return;
   }
   localStorage.removeItem(PICK_FLAG);
   if (!contacts || !contacts.length) {
-    logAction(state, 'contact-empty-result', { type: Array.isArray(contacts) ? 'array' : typeof contacts, length: contacts ? contacts.length : null });
-    persist();
-    toast('The picker returned no contact, even if you chose one. Try Contacts > Share > Peel instead.', 6000);
+    const ms = Date.now() - t0;
+    logAction(state, 'contact-empty-result', { type: Array.isArray(contacts) ? 'array' : typeof contacts, length: contacts ? contacts.length : null, ms, force });
+    if (ms < 2500) {
+      // Answered before a person could choose: Chrome's picker is broken on this device.
+      state.settings.pickerBroken = { chrome: chromeMajor(), at: localDate() };
+      persist();
+      renderContactButton();
+      showShareHelp('broken');
+    } else {
+      persist();
+      toast('No contact chosen.');
+    }
     return;
   }
   const c = contacts[0];
@@ -537,7 +591,7 @@ async function pickContact() {
   persist();
   fillAddressForm(a);
   if (!filled.length) {
-    toast('The contact came back empty. Try Contacts > Share > Peel, and send Feedback with "Recent actions" ticked.', 6000);
+    showInfo('The contact came back empty', `<p>Use Share instead:</p>${SHARE_STEPS}`);
   } else if (!a.line1) {
     toast('Got the name but no street address from that contact.', 4000);
   } else {
@@ -553,7 +607,7 @@ document.addEventListener('visibilitychange', () => {
     if (ui.pickPending === started) {
       logAction(state, 'contact-pick-hung', { waitedMs: Date.now() - started });
       persist();
-      toast('The contact picker closed without sending anything back. Try Contacts > Share > Peel instead.', 6000);
+      showInfo('The contact picker closed without sending anything back', `<p>Use Share instead:</p>${SHARE_STEPS}`);
     }
   }, 4000);
 });
@@ -565,7 +619,7 @@ function checkLostPick() {
   if (t && Date.now() - t < 5 * 60 * 1000) {
     logAction(state, 'contact-lost-reload', {});
     persist();
-    toast('Android restarted Peel while the contact picker was open, so the contact was lost. Try again, or use Contacts > Share > Peel.', 7000);
+    showInfo('The contact was lost', `<p>Android restarted Peel while the contact picker was open. Use Share instead:</p>${SHARE_STEPS}`);
   }
 }
 
@@ -747,9 +801,15 @@ function bind() {
 
   if ('contacts' in navigator && 'ContactsManager' in window) {
     $('#btn-contact').hidden = false;
-    $('#btn-contact').addEventListener('click', pickContact);
+    $('#btn-contact').addEventListener('click', onContactButton);
+    renderContactButton();
+    // A new Chrome version gets a fresh chance with the picker.
+    if (state.settings.pickerBroken && !pickerKnownBroken()) { delete state.settings.pickerBroken; persist(); renderContactButton(); }
   }
   $('#btn-paste').addEventListener('click', pasteAddress);
+  $('#dlg-info').addEventListener('close', () => {
+    if ($('#dlg-info').returnValue === 'alt' && showInfo.onAlt) showInfo.onAlt();
+  });
 
   $('#btn-emoji').addEventListener('click', openEmojiPicker);
   $('#btn-emoji-clear').addEventListener('click', () => setEmoji(''));

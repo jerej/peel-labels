@@ -66,6 +66,33 @@ export function addressLines(a, usps) {
 
 const LAST_LINE = /^(.*?)[,\s]+([A-Za-z]{2}|[A-Za-z]+(?:\s[A-Za-z]+)?)[,\s]+(\d{5}(?:-\d{4})?)\s*(?:USA|US|United States)?$/i;
 
+// Contacts apps that "share as text" add labels and extra fields, e.g.
+//   "Name: Jane Doe", "Mobile: (919) 555-0100", "Email: jane@x.com", "Home: 123 Main St".
+// Keep the name and address; drop the rest; strip the labels.
+const LABEL_ONLY = /^(name|full name|address|addresses|home|work|other|postal|mailing|contact|contact info|mobile|cell|phone|phones|tel|telephone|email|e-mail|emails|company|organi[sz]ation|note|notes|birthday|website|websites|url|nickname|group|groups)\s*[:：]?$/i;
+const DROP_LABEL = /^(mobile|cell|phone|tel|telephone|home phone|work phone|main|fax|pager|email|e-mail|home email|work email|website|url|birthday|anniversary|note|notes|nickname|group|groups|ringtone|job title|title|relationship|im|sip)\b/i;
+const KEEP_LABEL = /^(name|full name|address|home address|work address|other address|postal address|mailing address|home|work|other|company|organi[sz]ation)\s*[:：]\s*/i;
+const GENERIC_LABEL = /^[A-Za-z][A-Za-z .]{0,24}[:：]\s+/;
+
+export function cleanSharedLines(rawLines) {
+  const out = [];
+  for (let raw of rawLines) {
+    let l = String(raw || '').replace(/\u00a0/g, ' ').trim();
+    if (!l) continue;
+    if (/^(usa|us|united states( of america)?)$/i.test(l)) continue;
+    if (LABEL_ONLY.test(l)) continue;
+    if (DROP_LABEL.test(l)) continue;
+    if (/@/.test(l) && !/\d{5}/.test(l)) continue;                 // email
+    if (/^https?:\/\//i.test(l) || /^www\./i.test(l)) continue;   // web link
+    if (/^[+()\d][\d\s().-]{6,}$/.test(l)) continue;             // bare phone number
+    if (KEEP_LABEL.test(l)) l = l.replace(KEEP_LABEL, '');
+    else if (GENERIC_LABEL.test(l) && !/^\d/.test(l)) l = l.replace(GENERIC_LABEL, '');
+    l = l.replace(/\s+/g, ' ').trim();
+    if (l && !/^(usa|us|united states( of america)?)$/i.test(l)) out.push(l.replace(/,?\s*(USA|United States( of America)?)$/i, ''));
+  }
+  return out;
+}
+
 // Parse a pasted block like:
 //   Jane Doe
 //   123 Main St Apt 4
@@ -73,15 +100,17 @@ const LAST_LINE = /^(.*?)[,\s]+([A-Za-z]{2}|[A-Za-z]+(?:\s[A-Za-z]+)?)[,\s]+(\d{
 export function parseAddressText(text) {
   const a = emptyAddress();
   if (!text) return a;
-  let lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  // One-line form: "Jane Doe, 123 Main St, Raleigh, NC 27601"
-  if (lines.length === 1 && lines[0].split(',').length >= 3) {
-    const parts = lines[0].split(',').map((p) => p.trim());
-    const stZip = parts.pop();
-    const city = parts.pop();
-    lines = [...parts, `${city}, ${stZip}`];
-  }
-  lines = lines.filter((l) => !/^(usa|us|united states)$/i.test(l));
+  let lines = cleanSharedLines(text.split(/\r?\n/));
+  // Split "street, city, ST ZIP" (or "name, street, city, ST ZIP") into separate lines.
+  lines = lines.flatMap((l) => {
+    const parts = l.split(',').map((p) => p.trim()).filter(Boolean);
+    if (parts.length >= 3 && LAST_LINE.test(l)) {
+      const stZip = parts.pop();
+      const city = parts.pop();
+      return [...parts, `${city}, ${stZip}`];
+    }
+    return [l];
+  });
   const lastIdx = lines.findIndex((l) => LAST_LINE.test(l));
   if (lastIdx === -1) {
     a.name = lines[0] || '';
