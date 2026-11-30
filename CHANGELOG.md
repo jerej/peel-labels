@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 — 2026-11-30
+
+- Waitlist and feedback forms switched on (Formspree), and cookieless visit counting on the landing page (GoatCounter: peel-labels).
+
 ## 0.4.0 — 2026-11-29
 
 - Landing page for the public-interest test at `/landing/`: a working sheet demo, how it works, pricing preview, and a waitlist form (email, what you'd print, whether you have a partly used sheet now, devices, printer, beta opt-in, Pro reservation with no payment).

@@ -7,9 +7,9 @@
 // Analytics is off unless you add a GoatCounter site code (https://www.goatcounter.com),
 // which counts visits without cookies or personal data. Used on the landing page only.
 export const CONFIG = {
-  waitlistFormId: '',
-  feedbackFormId: '',
-  goatcounterCode: '',
+  waitlistFormId: 'xdegrzdp',
+  feedbackFormId: 'xaeogjba',
+  goatcounterCode: 'peel-labels',
   earlyProPrice: '$7.99',
 };
 
