@@ -13,7 +13,8 @@ export function defaultState() {
       printerId: 'brother-mfc-l3750cdw',
       usps: true,
       printSheetId: true,
-      askReturn: true,
+      autoReturn: true,
+      combineFromTo: false,
       emojiMode: 'silhouette',
       nicknames: { '18163': 'Shipping 2x4' },
       returnAddress: emptyAddress(),
@@ -83,7 +84,7 @@ export function newSheet(state, specId) {
     specId,
     letter,
     cells: Array(spec.cols * spec.rows).fill('free'),
-    created: new Date().toISOString().slice(0, 10),
+    created: new Date().toLocaleDateString('en-CA'),
   };
   state.sheets.push(sheet);
   state.activeSheet[specId] = sheet.id;

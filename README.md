@@ -6,7 +6,7 @@ Peel is a small installable web app for printing a label or two without wasting 
 - **No login.** Everything stays on the device in browser storage. Move data between devices with a backup file.
 - **Public-interest plan:** [Partial-Sheet Label Printing App — Product Design & Plan](https://claude.ai/artifact/JFfWcrQLLf5vDpxmdX2Uhp) (see `docs/PLAN.md`)
 
-## What it does today (v0.1)
+## What it does today (v0.2)
 
 | Feature | Notes |
 | --- | --- |
@@ -14,7 +14,7 @@ Peel is a small installable web app for printing a label or two without wasting 
 | Several partial sheets | Sheet A, B, C… per label type. A tiny sheet ID prints in the top margin so you can match paper to app. |
 | Label types | Avery 18163 family (default), 5160 family, 5167 family, 5164 family. Nicknames in Settings. |
 | Address labels | USPS formatting (uppercase, no punctuation, standard abbreviations). Paste an address, or on Android use **Pick a contact** or share a contact to Peel. |
-| Return labels | Save once in Settings; Peel offers a return label after each address. |
+| Return address | Save once in Settings. Then either add a separate return label for every To address automatically (on by default), or, on large labels like 18163, print the return address top left on the same label with the To address below and indented. |
 | Text labels and emoji | Free text, emoji as silhouette (Noto Emoji) or color (Noto Color Emoji). |
 | Printer guide | Brother MFC-L3750CDW loading steps shown before every print. |
 | Calibration | Print the calibration page on plain paper, hold it over a label sheet, nudge offsets (mm) and scale. |

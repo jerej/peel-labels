@@ -2,10 +2,11 @@ import { SPECS, PRINTERS } from './specs.js';
 import { addressLines, parseAddressText, parseVCard, fromContactPicker, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
 const $ = (sel) => document.querySelector(sel);
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -22,6 +23,11 @@ function openDlg(sel) { const d = $(sel); d.returnValue = ''; d.showModal(); }
 function persist() { saveState(state); }
 function spec() { return SPECS[state.settings.specId]; }
 function profile() { return state.profiles[state.settings.printerId] || { offsetX: 0, offsetY: 0, scale: 100 }; }
+// Large labels (like 2" x 4") can hold the return address and the To address together.
+function comboSupported(sp = spec()) { return sp.w >= 3.5 && sp.h >= 1.5; }
+function useCombo() { return state.settings.combineFromTo && comboSupported(); }
+function returnLines() { return addressLines(state.settings.returnAddress, state.settings.usps); }
+
 function specLabel(id) {
   const nick = state.settings.nicknames[id];
   return nick ? `${nick} · Avery ${id}` : `Avery ${id} — ${SPECS[id].name}`;
@@ -98,7 +104,7 @@ function renderMap() {
 function renderQueue() {
   const list = $('#queue-list');
   list.innerHTML = state.queue.map((q, i) =>
-    `<li><span>${q.emoji ? esc(q.emoji) + ' ' : ''}${esc(q.lines.join(', '))}${q.kind === 'return' ? ' (return)' : ''}</span>
+    `<li><span>${q.emoji ? esc(q.emoji) + ' ' : ''}${esc(q.lines.join(', '))}${q.kind === 'return' ? ' (return)' : ''}${q.fromLines && q.fromLines.length ? ' (with return address)' : ''}</span>
       <button type="button" class="small ghost" data-remove="${i}" aria-label="Remove">Remove</button></li>`).join('');
   $('#queue-empty').hidden = state.queue.length > 0;
   const n = Math.min(state.queue.length, freeCount(activeSheet(state)));
@@ -110,8 +116,16 @@ function renderTabs() {
   $('#panel-address').hidden = ui.kind !== 'address';
   $('#panel-return').hidden = ui.kind !== 'return';
   $('#panel-text').hidden = ui.kind !== 'text';
-  const ra = addressLines(state.settings.returnAddress, state.settings.usps);
+  const ra = returnLines();
   $('#return-preview').textContent = ra.length ? ra.join(' · ') : 'No return address saved yet.';
+  // Return-address options on the Address tab
+  $('#combo-wrap').hidden = !comboSupported();
+  $('#a-combo').checked = state.settings.combineFromTo;
+  $('#a-autoreturn').checked = state.settings.autoReturn;
+  const combo = useCombo();
+  $('#a-autoreturn').disabled = combo;
+  $('#autoreturn-wrap').style.opacity = combo ? '0.5' : '1';
+  $('#return-hint').hidden = ra.length > 0 || !(combo || state.settings.autoReturn);
 }
 
 function currentLines() {
@@ -127,6 +141,14 @@ function renderPreview() {
   const sp = spec();
   const box = $('#live-preview');
   box.style.aspectRatio = `${sp.w} / ${sp.h}`;
+  const from = ui.kind === 'address' && useCombo() ? returnLines() : [];
+  box.classList.toggle('combo', from.length > 0);
+  if (from.length) {
+    box.innerHTML = `<div class="lp-from">${from.map((l) => `<div>${esc(l)}</div>`).join('')}</div>
+      <div class="lp-to">${lines.map((l) => `<div>${esc(l)}</div>`).join('') || '<span class="muted">To address</span>'}</div>
+      ${emoji ? `<span class="lp-corner ${mode === 'color' ? 'emoji-color' : 'emoji-silhouette'}">${esc(emoji)}</span>` : ''}`;
+    return;
+  }
   box.innerHTML = `${emoji ? `<span class="${mode === 'color' ? 'emoji-color' : 'emoji-silhouette'}" style="font-size:28px">${esc(emoji)}</span>` : ''}
     <div class="lp-lines">${lines.map((l) => `<div>${esc(l)}</div>`).join('') || '<span class="muted">Preview</span>'}</div>`;
 }
@@ -155,11 +177,11 @@ function fillAddressForm(a) {
 }
 function clearAddressForm() { fillAddressForm(emptyAddress()); }
 
-function addToQueue(kind, lines, copies = 1) {
+function addToQueue(kind, lines, copies = 1, extra = {}) {
   const emoji = $('#emoji').value.trim();
   const emojiMode = $('#emoji-mode').value;
   for (let i = 0; i < copies; i++) {
-    state.queue.push({ id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, kind, lines, emoji, emojiMode });
+    state.queue.push({ id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, kind, lines, emoji, emojiMode, ...extra });
   }
   logAction(state, 'add-label', { kind, copies, emoji: Boolean(emoji) });
   persist();
@@ -179,7 +201,25 @@ function geometry(sp, prof, i) {
   };
 }
 
+function comboHTML(sp, g, item) {
+  const padY = 0.14, padX = 0.18;
+  const toPt = sp.fontPt * 0.9;
+  const fromPt = Math.max(7, sp.fontPt * 0.6);
+  const indent = g.w * 0.3;
+  const emojiSize = Math.min(g.h * 0.28, 0.55);
+  const emoji = item.emoji
+    ? `<span class="pemoji-corner ${item.emojiMode === 'color' ? 'emoji-color' : 'emoji-silhouette'}" style="top:${IN(padY)};right:${IN(padX)};font-size:${IN(emojiSize)}">${esc(item.emoji)}</span>`
+    : '';
+  const fromStyle = `font-size:${fromPt}pt${item.emoji ? `;margin-right:${IN(emojiSize + 0.15)}` : ''}`;
+  return `<div class="plabel combo" style="left:${IN(g.x)};top:${IN(g.y)};width:${IN(g.w)};height:${IN(g.h)};padding:${IN(padY)} ${IN(padX)}">
+    <div class="pcombo">
+      <div class="pfrom" data-pt="${fromPt}" style="${fromStyle}">${item.fromLines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>
+      <div class="pto" data-pt="${toPt}" style="font-size:${toPt}pt;margin-left:${IN(indent)}">${item.lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div>
+    </div>${emoji}</div>`;
+}
+
 function labelHTML(sp, g, item) {
+  if (item.fromLines && item.fromLines.length) return comboHTML(sp, g, item);
   const padX = sp.w >= 3 ? 0.3 : 0.08;
   const padY = sp.h >= 1.5 ? 0.15 : 0.05;
   const emojiSize = Math.min(g.h * 0.45, 0.9);
@@ -192,7 +232,25 @@ function labelHTML(sp, g, item) {
     ${emoji}<div class="ptext" data-pt="${pt}" style="font-size:${pt}pt">${item.lines.map((l) => `<div>${esc(l)}</div>`).join('')}</div></div>`;
 }
 
+function fitCombos(root) {
+  root.querySelectorAll('.pcombo').forEach((c) => {
+    const from = c.querySelector('.pfrom');
+    const to = c.querySelector('.pto');
+    const f0 = parseFloat(from.dataset.pt);
+    const t0 = parseFloat(to.dataset.pt);
+    const fits = () => c.scrollHeight <= c.clientHeight + 1
+      && from.scrollWidth <= from.clientWidth + 1 && to.scrollWidth <= to.clientWidth + 1;
+    let k = 1;
+    while (!fits() && k > 0.5) {
+      k -= 0.05;
+      from.style.fontSize = `${Math.max(6, f0 * k)}pt`;
+      to.style.fontSize = `${t0 * k}pt`;
+    }
+  });
+}
+
 function fitText(root) {
+  fitCombos(root);
   root.querySelectorAll('.ptext').forEach((el) => {
     let pt = parseFloat(el.dataset.pt);
     const box = el.parentElement;
@@ -209,7 +267,7 @@ function fitText(root) {
 function sheetMark(sp, sheet, prof) {
   if (!state.settings.printSheetId) return '';
   const y = Math.max(0.2, sp.top * 0.45) + (prof.offsetY || 0) / 25.4;
-  return `<div class="pmark" style="left:0.5in;top:${IN(y)}">Peel · Sheet ${esc(sheet.letter)} · Avery ${sp.id} · ${new Date().toISOString().slice(0, 10)}</div>`;
+  return `<div class="pmark" style="left:0.5in;top:${IN(y)}">Peel · Sheet ${esc(sheet.letter)} · Avery ${sp.id} · ${localDate()}</div>`;
 }
 
 function buildPrint(assignments, sheet) {
@@ -343,7 +401,6 @@ function openSettings() {
   $('#s-nick').value = state.settings.nicknames[state.settings.specId] || '';
   $('#s-usps').checked = state.settings.usps;
   $('#s-sheetid').checked = state.settings.printSheetId;
-  $('#s-askreturn').checked = state.settings.askReturn;
   const r = state.settings.returnAddress;
   $('#r-name').value = r.name; $('#r-line1').value = r.line1; $('#r-line2').value = r.line2;
   $('#r-city').value = r.city; $('#r-state').value = r.state; $('#r-zip').value = r.zip;
@@ -363,7 +420,6 @@ function saveSettings() {
   if (nick) state.settings.nicknames[state.settings.specId] = nick; else delete state.settings.nicknames[state.settings.specId];
   state.settings.usps = $('#s-usps').checked;
   state.settings.printSheetId = $('#s-sheetid').checked;
-  state.settings.askReturn = $('#s-askreturn').checked;
   state.settings.returnAddress = {
     name: $('#r-name').value.trim(), line1: $('#r-line1').value.trim(), line2: $('#r-line2').value.trim(),
     city: $('#r-city').value.trim(), state: $('#r-state').value.trim(), zip: $('#r-zip').value.trim(),
@@ -377,7 +433,7 @@ function exportBackup() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `peel-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `peel-backup-${localDate()}.json`;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -480,24 +536,38 @@ function bind() {
     const lines = currentLines();
     if (!lines.length) { toast(ui.kind === 'return' ? 'Save a return address in Settings first.' : 'Type something first.'); return; }
     const copies = Math.max(1, Math.min(80, parseInt($('#copies').value, 10) || 1));
-    addToQueue(ui.kind, lines, copies);
-    const wasAddress = ui.kind === 'address';
+    const ret = returnLines();
+    let msg = `Added ${copies > 1 ? copies + ' labels' : 'label'}.`;
+    if (ui.kind === 'address' && useCombo() && ret.length) {
+      addToQueue('address', lines, copies, { fromLines: ret });
+      msg = `Added ${copies > 1 ? copies + ' labels' : 'label'} with your return address on it.`;
+    } else {
+      addToQueue(ui.kind, lines, copies);
+      if (ui.kind === 'address' && state.settings.autoReturn && ret.length) {
+        addToQueue('return', ret, copies);
+        msg = `Added ${copies > 1 ? copies + ' address and ' + copies + ' return labels' : 'address and return labels'}.`;
+      }
+    }
+    if (ui.kind === 'address' && (useCombo() || state.settings.autoReturn) && !ret.length) {
+      msg = 'Added. Save your return address in Settings to include it automatically.';
+    }
     if (ui.kind === 'address') clearAddressForm();
     if (ui.kind === 'text') $('#t-text').value = '';
     $('#copies').value = 1;
     renderAll();
-    const hasReturn = addressLines(state.settings.returnAddress, false).length > 0;
-    $('#return-offer').hidden = !(wasAddress && state.settings.askReturn && hasReturn);
-    if (wasAddress && state.settings.askReturn && !hasReturn) toast('Tip: save a return address in Settings to add return labels in one tap.', 4000);
-    else toast(`Added ${copies > 1 ? copies + ' labels' : 'label'}.`);
+    toast(msg, 3500);
   });
-  $('#btn-offer-yes').addEventListener('click', () => {
-    addToQueue('return', addressLines(state.settings.returnAddress, state.settings.usps), 1);
-    $('#return-offer').hidden = true;
-    renderAll();
-    toast('Return label added.');
+  $('#a-autoreturn').addEventListener('change', (e) => {
+    state.settings.autoReturn = e.target.checked;
+    logAction(state, 'auto-return', { on: e.target.checked });
+    persist(); renderTabs();
   });
-  $('#btn-offer-no').addEventListener('click', () => { $('#return-offer').hidden = true; });
+  $('#a-combo').addEventListener('change', (e) => {
+    state.settings.combineFromTo = e.target.checked;
+    logAction(state, 'combine-from-to', { on: e.target.checked });
+    persist(); renderTabs(); renderPreview();
+  });
+  $('#btn-return-setup').addEventListener('click', openSettings);
 
   $('#queue-list').addEventListener('click', (e) => {
     const b = e.target.closest('[data-remove]');
@@ -514,6 +584,7 @@ function bind() {
     $('#load-steps').innerHTML = p.steps.map((s) => `<li>${esc(s)}</li>`).join('');
     $('#load-note').textContent = p.note;
     $('#btn-load-print').hidden = !forPrint;
+    $('#btn-load-close').textContent = forPrint ? 'Cancel' : 'Close';
     openDlg('#dlg-load');
   };
   $('#btn-print').addEventListener('click', () => {
