@@ -4,6 +4,7 @@ Peel is a small installable web app for printing a label or two without wasting 
 
 - **Personal setup:** Avery 18163 (2" x 4", 10 per sheet) on a Brother MFC-L3750CDW, from a MacBook and a Galaxy S23
 - **No login.** Everything stays on the device in browser storage. Move data between devices with a backup file.
+- **Landing page and waitlist:** `https://jerej.github.io/peel-labels/landing/` (switch the forms on with `docs/SETUP-FORMS.md`)
 - **Public-interest plan:** [Partial-Sheet Label Printing App — Product Design & Plan](https://claude.ai/artifact/JFfWcrQLLf5vDpxmdX2Uhp) (see `docs/PLAN.md`)
 
 ## What it does today (v0.2)

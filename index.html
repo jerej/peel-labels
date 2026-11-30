@@ -202,13 +202,22 @@
         <label class="check"><input id="fb-diag" type="checkbox"> Basic diagnostics (app version, browser, label type, printer offsets). No personal data.</label>
         <label class="check"><input id="fb-history" type="checkbox"> Recent actions in the app (last 50 taps and prints; never addresses or text)</label>
       </fieldset>
+      <fieldset class="optin" id="fb-dest-wrap" hidden>
+        <legend>Send it</legend>
+        <label class="check"><input type="radio" name="fb-dest" value="form" checked> Straight to Peel's developer (no account needed)</label>
+        <label class="check"><input type="radio" name="fb-dest" value="github"> As a GitHub issue (needs a GitHub account; you can add screenshots)</label>
+      </fieldset>
+      <div id="fb-reply-wrap" hidden>
+        <label class="check"><input id="fb-notify" type="checkbox"> Email me when it's fixed or if more information is needed</label>
+        <label class="field" id="fb-email-wrap" hidden>Your email<input id="fb-email" type="email" autocomplete="email"></label>
+      </div>
       <details>
         <summary>See exactly what will be sent</summary>
         <pre id="fb-preview"></pre>
       </details>
-      <p class="muted">This opens a GitHub issue you can edit before submitting. Add photos or screenshots there. GitHub notifies you when it's updated or closed.</p>
+      <p class="muted" id="fb-note"></p>
       <div class="dlg-actions">
-        <button value="cancel" class="ghost">Cancel</button>
+        <button value="cancel" class="ghost" formnovalidate>Cancel</button>
         <button value="send" id="btn-fb-send" class="primary">Open in GitHub</button>
       </div>
     </form>

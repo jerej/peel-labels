@@ -1,8 +1,9 @@
 import { SPECS, PRINTERS } from './specs.js';
 import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPickedAddress, ADDRESS_FIELDS, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
+import { CONFIG, submitForm } from './config.js';
 
-export const VERSION = '0.3.4';
+export const VERSION = '0.4.0';
 const EMOJI_PICKER_URL = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
@@ -366,8 +367,28 @@ function feedbackBody() {
   return parts.join('\n');
 }
 
+// Feedback goes to the developer through a form (no account) when one is configured,
+// or as a GitHub issue. Reply email is included only if the person asks for follow-up.
+function fbDest() {
+  if (!CONFIG.feedbackFormId) return 'github';
+  const r = document.querySelector('input[name="fb-dest"]:checked');
+  return r ? r.value : 'form';
+}
+function replyEmail() {
+  return fbDest() === 'form' && $('#fb-notify').checked ? $('#fb-email').value.trim() : '';
+}
+
 function updateFeedbackPreview() {
-  $('#fb-preview').textContent = `Title: ${$('#fb-title').value}\n\n${feedbackBody()}`;
+  const dest = fbDest();
+  const email = replyEmail();
+  $('#fb-dest-wrap').hidden = !CONFIG.feedbackFormId;
+  $('#fb-reply-wrap').hidden = dest !== 'form';
+  $('#fb-email-wrap').hidden = !$('#fb-notify').checked;
+  $('#btn-fb-send').textContent = dest === 'form' ? 'Send' : 'Open in GitHub';
+  $('#fb-note').textContent = dest === 'form'
+    ? 'Sent privately to Peel\'s developer. Your email is shared only if you ask for a reply.'
+    : "This opens a GitHub issue you can edit before submitting. Add photos or screenshots there. GitHub notifies you when it's updated or closed.";
+  $('#fb-preview').textContent = `Title: ${$('#fb-title').value}\n\n${feedbackBody()}${email ? `\n\nReply to: ${email}` : ''}`;
   $$('.seg-btn[data-fb]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.fb === ui.fbKind)));
 }
 
@@ -381,10 +402,37 @@ function openFeedback(kind = 'bug', title = '', body = '') {
   openDlg('#dlg-feedback');
 }
 
-function sendFeedback() {
+async function sendFeedback() {
   const title = $('#fb-title').value.trim() || (ui.fbKind === 'bug' ? 'Problem report' : 'Feature idea');
   let body = feedbackBody();
   if (body.length > 6000) body = body.slice(0, 6000) + '\n…(trimmed)';
+  if (fbDest() === 'form') {
+    const email = replyEmail();
+    try {
+      await submitForm(CONFIG.feedbackFormId, {
+        _subject: `Peel ${ui.fbKind === 'bug' ? 'problem' : 'idea'}: ${title}`,
+        kind: ui.fbKind,
+        title,
+        message: body,
+        app: `Peel ${VERSION}`,
+        wantsReply: Boolean(email),
+        ...(email ? { email } : {}),
+      });
+      logAction(state, 'feedback', { kind: ui.fbKind, via: 'form', reply: Boolean(email) });
+      persist();
+      showInfo('Sent', email
+        ? "<p>Thanks. Peel's developer will email you when it's fixed or if more information is needed.</p>"
+        : "<p>Thanks. Your report went straight to Peel's developer.</p>");
+    } catch (err) {
+      logAction(state, 'feedback-failed', { via: 'form', error: err.message });
+      persist();
+      showInfo('Not sent', '<p>Your feedback did not go through. Check your connection and try again, or send it as a GitHub issue.</p>', {
+        label: 'Open in GitHub',
+        run: () => window.open(`${ISSUES_URL}?${new URLSearchParams({ title, body, labels: ui.fbKind === 'bug' ? 'bug' : 'enhancement' })}`, '_blank', 'noopener'),
+      });
+    }
+    return;
+  }
   const url = `${ISSUES_URL}?${new URLSearchParams({ title, body, labels: ui.fbKind === 'bug' ? 'bug' : 'enhancement' })}`;
   logAction(state, 'feedback', { kind: ui.fbKind });
   persist();
@@ -795,8 +843,19 @@ function bind() {
 
   $('#btn-feedback').addEventListener('click', () => openFeedback('bug'));
   $$('.seg-btn[data-fb]').forEach((b) => b.addEventListener('click', () => { ui.fbKind = b.dataset.fb; updateFeedbackPreview(); }));
-  ['#fb-title', '#fb-body', '#fb-diag', '#fb-history'].forEach((s) => $(s).addEventListener('input', updateFeedbackPreview));
-  ['#fb-diag', '#fb-history'].forEach((s) => $(s).addEventListener('change', updateFeedbackPreview));
+  ['#fb-title', '#fb-body', '#fb-diag', '#fb-history', '#fb-email'].forEach((s) => $(s).addEventListener('input', updateFeedbackPreview));
+  ['#fb-diag', '#fb-history', '#fb-notify'].forEach((s) => $(s).addEventListener('change', updateFeedbackPreview));
+  $$('input[name="fb-dest"]').forEach((r) => r.addEventListener('change', updateFeedbackPreview));
+  $('#feedback-form').addEventListener('submit', (e) => {
+    // Asking for a reply needs a valid email before the dialog closes.
+    if (e.submitter && e.submitter.value === 'send' && fbDest() === 'form' && $('#fb-notify').checked
+      && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#fb-email').value.trim())) {
+      e.preventDefault();
+      $('#fb-email').setCustomValidity('Enter an email address so we can reply, or untick the box.');
+      $('#fb-email').reportValidity();
+    }
+  });
+  $('#fb-email').addEventListener('input', () => $('#fb-email').setCustomValidity(''));
   $('#dlg-feedback').addEventListener('close', () => { if ($('#dlg-feedback').returnValue === 'send') sendFeedback(); });
 
   if ('contacts' in navigator && 'ContactsManager' in window) {
