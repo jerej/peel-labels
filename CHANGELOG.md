@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 — 2026-11-29
+
+- Pick a contact (Android): sturdier reading of the name and address Chrome returns, and a clear message for each outcome: filled, name only, empty, error, or Peel restarted while the picker was open.
+- Records which fields came back (field names only, never values) in Recent actions, so a Feedback report shows what went wrong.
+
 ## 0.2.0 — 2026-11-29
 
 - "How to load" dialog: the dismiss button now says **Close** (it says **Cancel** only when you're about to print).

@@ -1,5 +1,5 @@
 // Peel service worker: offline app shell + Android "Share to Peel".
-const VERSION = 'peel-0.2.0';
+const VERSION = 'peel-0.2.1';
 const SHELL = [
   './',
   './index.html',

@@ -1,8 +1,8 @@
 import { SPECS, PRINTERS } from './specs.js';
-import { addressLines, parseAddressText, parseVCard, fromContactPicker, emptyAddress } from './address.js';
+import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPickedAddress, ADDRESS_FIELDS, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
 const $ = (sel) => document.querySelector(sel);
@@ -440,17 +440,62 @@ function exportBackup() {
 }
 
 /* ---------- Contacts & sharing ---------- */
+const PICK_FLAG = 'peel.picking';
+
+// Field names (never values) that came back from the picker, for troubleshooting.
+function describePick(c) {
+  const ad = firstPickedAddress(c);
+  const names = c && c.name;
+  return {
+    nameType: Array.isArray(names) ? `array(${names.length})` : typeof names,
+    addressType: c && c.address ? (Array.isArray(c.address) ? `array(${c.address.length})` : typeof c.address) : 'none',
+    addressFields: ad ? ADDRESS_FIELDS.filter((k) => { try { const v = ad[k]; return v && (!Array.isArray(v) || v.length); } catch (e) { return false; } }) : [],
+  };
+}
+
 async function pickContact() {
+  let props = ['name', 'address'];
   try {
-    const props = await navigator.contacts.getProperties();
-    if (!props.includes('address')) { toast("This phone's contact picker can't share addresses."); return; }
-    const [c] = await navigator.contacts.select(['name', 'address'], { multiple: false });
-    if (!c) return;
-    fillAddressForm(fromContactPicker(c));
-    logAction(state, 'contact-picked', {});
-    persist();
+    const supported = await navigator.contacts.getProperties();
+    props = props.filter((p) => supported.includes(p));
+    if (!props.includes('address')) toast("This phone's contact picker can't share addresses; only the name will fill in.", 4000);
+  } catch (e) { /* use defaults */ }
+  try { localStorage.setItem(PICK_FLAG, String(Date.now())); } catch (e) { /* ignore */ }
+  let contacts;
+  try {
+    contacts = await navigator.contacts.select(props, { multiple: false });
   } catch (e) {
-    toast('Contact picker closed.');
+    localStorage.removeItem(PICK_FLAG);
+    logAction(state, 'contact-error', { error: e.name, message: String(e.message).slice(0, 120) });
+    persist();
+    toast(`Contact picker error: ${e.name}. Try Contacts > Share > Peel instead.`, 5000);
+    return;
+  }
+  localStorage.removeItem(PICK_FLAG);
+  if (!contacts || !contacts.length) { toast('No contact chosen.'); return; }
+  const c = contacts[0];
+  const a = fromContactPicker(c);
+  const filled = Object.keys(a).filter((k) => a[k]);
+  logAction(state, 'contact-picked', { ...describePick(c), filled });
+  persist();
+  fillAddressForm(a);
+  if (!filled.length) {
+    toast('The contact came back empty. Try Contacts > Share > Peel, and send Feedback with "Recent actions" ticked.', 6000);
+  } else if (!a.line1) {
+    toast('Got the name but no street address from that contact.', 4000);
+  } else {
+    toast('Filled in from your contact. Check it, then Add to sheet.');
+  }
+}
+
+// If Android restarted Peel while the picker was open, the result is lost. Say so.
+function checkLostPick() {
+  let t = 0;
+  try { t = Number(localStorage.getItem(PICK_FLAG) || 0); localStorage.removeItem(PICK_FLAG); } catch (e) { /* ignore */ }
+  if (t && Date.now() - t < 5 * 60 * 1000) {
+    logAction(state, 'contact-lost-reload', {});
+    persist();
+    toast('Android restarted Peel while the contact picker was open, so the contact was lost. Try again, or use Contacts > Share > Peel.', 7000);
   }
 }
 
@@ -640,6 +685,7 @@ function bind() {
 /* ---------- Start ---------- */
 bind();
 renderAll();
+checkLostPick();
 consumeShare();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('SW', e));

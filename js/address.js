@@ -135,18 +135,46 @@ export function parseVCard(text) {
 }
 
 // Chrome on Android Contact Picker result -> address.
+// Defensive: Chrome versions differ in how ContactAddress objects expose fields.
+function field(o, k) {
+  try { const v = o && o[k]; return v == null ? '' : v; } catch (e) { return ''; }
+}
+function plain(ad) {
+  if (!ad) return null;
+  if (typeof ad.toJSON === 'function') {
+    try { const j = ad.toJSON(); if (j && typeof j === 'object') return { ...j }; } catch (e) { /* fall through */ }
+  }
+  return ad;
+}
+export const ADDRESS_FIELDS = ['addressLine', 'city', 'region', 'postalCode', 'country', 'recipient',
+  'dependentLocality', 'organization', 'sortingCode', 'phone'];
+
+export function firstPickedAddress(c) {
+  let list = field(c, 'address');
+  if (list && !Array.isArray(list) && typeof list.length !== 'number') list = [list];
+  return plain(list && list.length ? list[0] : null);
+}
+
 export function fromContactPicker(c) {
   const a = emptyAddress();
-  a.name = (c.name && c.name[0]) || '';
-  const ad = c.address && c.address[0];
+  const names = field(c, 'name');
+  a.name = (Array.isArray(names) ? names[0] : names) || '';
+  const ad = firstPickedAddress(c);
   if (ad) {
-    const lines = ad.addressLine || [];
+    let lines = field(ad, 'addressLine');
+    if (typeof lines === 'string') lines = lines.split(/\r?\n/);
+    lines = Array.from(lines || []).map((l) => String(l).trim()).filter(Boolean);
+    if (!lines.length) {
+      // Some sources put the whole address in one field; try to parse it.
+      const whole = [field(ad, 'organization')].filter(Boolean).join(' ');
+      if (whole) lines = [whole];
+    }
     a.line1 = lines[0] || '';
     a.line2 = lines.slice(1).join(' ');
-    a.city = ad.city || '';
-    a.state = stateCode(ad.region || '');
-    a.zip = ad.postalCode || '';
-    if (!a.name && ad.recipient) a.name = ad.recipient;
+    a.city = String(field(ad, 'city') || field(ad, 'dependentLocality')).trim();
+    a.state = stateCode(String(field(ad, 'region')));
+    a.zip = String(field(ad, 'postalCode')).trim();
+    if (!a.name) a.name = String(field(ad, 'recipient')).trim();
   }
   return a;
 }
