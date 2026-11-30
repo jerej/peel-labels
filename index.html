@@ -86,7 +86,13 @@
         </div>
 
         <div class="row wrap">
-          <label class="field emoji">Emoji (optional)<input id="emoji" maxlength="16" placeholder="e.g. 🎄" autocomplete="off"></label>
+          <div class="field emoji">Emoji (optional)
+            <div class="emoji-pick">
+              <button type="button" id="btn-emoji" class="emoji-btn" aria-haspopup="dialog">Choose…</button>
+              <button type="button" id="btn-emoji-clear" class="small ghost" hidden aria-label="Remove emoji">Remove</button>
+            </div>
+            <input id="emoji" type="hidden">
+          </div>
           <label class="field">Emoji style
             <select id="emoji-mode">
               <option value="silhouette">Silhouette</option>
@@ -206,6 +212,21 @@
         <button value="send" id="btn-fb-send" class="primary">Open in GitHub</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="dlg-emoji" aria-labelledby="emoji-h">
+    <div class="card-head">
+      <h2 id="emoji-h">Choose an emoji</h2>
+      <button type="button" id="btn-emoji-close" class="small ghost">Close</button>
+    </div>
+    <div id="emoji-host"><p class="muted" id="emoji-loading">Loading emoji…</p></div>
+    <div id="emoji-fallback" hidden>
+      <p class="muted">The emoji picker couldn't load (are you offline?). Type or paste an emoji instead.</p>
+      <div class="row">
+        <label class="field grow">Emoji<input id="emoji-typed" maxlength="16" autocomplete="off"></label>
+        <button type="button" id="btn-emoji-use" class="small">Use it</button>
+      </div>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

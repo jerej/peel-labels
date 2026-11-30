@@ -16,7 +16,7 @@ Effective: 2026-11-29 · Version 0.1 (personal prototype)
 
 ## What leaves your device
 
-- **Nothing, by default.** The app files are served from GitHub Pages, and the emoji fonts come from Google Fonts. Like any website, those hosts see standard request information such as your IP address.
+- **Nothing, by default.** The app files are served from GitHub Pages, the emoji fonts come from Google Fonts, and the emoji picker and its emoji list come from the jsDelivr CDN the first time you open it. Like any website, those hosts see standard request information such as your IP address. Your emoji searches stay on your device.
 - **Feedback, only if you send it.** "Feedback" opens a pre-filled GitHub issue. Diagnostics and recent actions are included only if you tick those boxes, and you can see and edit everything before you submit. GitHub's privacy statement applies to issues.
 - **Backup files** you save are ordinary files on your device; you decide where they go.
 

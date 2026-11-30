@@ -1,5 +1,5 @@
 // Peel service worker: offline app shell + Android "Share to Peel".
-const VERSION = 'peel-0.2.1';
+const VERSION = 'peel-0.3.0';
 const SHELL = [
   './',
   './index.html',
@@ -63,8 +63,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Google Fonts (emoji fonts): cache after first use.
-  if (url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com')) {
+  // Google Fonts (emoji fonts) and the emoji picker from jsDelivr: cache after first use.
+  if (url.hostname.endsWith('fonts.googleapis.com') || url.hostname.endsWith('fonts.gstatic.com') || url.hostname === 'cdn.jsdelivr.net') {
     event.respondWith(
       caches.match(event.request).then((hit) => hit || fetch(event.request).then((res) => {
         const copy = res.clone();

@@ -2,7 +2,8 @@ import { SPECS, PRINTERS } from './specs.js';
 import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPickedAddress, ADDRESS_FIELDS, emptyAddress } from './address.js';
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.3.0';
+const EMOJI_PICKER_URL = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
 const $ = (sel) => document.querySelector(sel);
@@ -440,6 +441,52 @@ function exportBackup() {
 }
 
 /* ---------- Contacts & sharing ---------- */
+/* ---------- Emoji picker (emoji-picker-element, loaded on first use) ---------- */
+let pickerModule = null;
+
+function setEmoji(u) {
+  $('#emoji').value = u || '';
+  $('#btn-emoji').textContent = u || 'Choose…';
+  $('#btn-emoji').setAttribute('aria-label', u ? `Emoji ${u}. Change` : 'Choose an emoji');
+  $('#btn-emoji-clear').hidden = !u;
+  if ($('#dlg-emoji').open) $('#dlg-emoji').close();
+  renderPreview();
+}
+
+async function openEmojiPicker() {
+  openDlg('#dlg-emoji');
+  const host = $('#emoji-host');
+  const existing = host.querySelector('emoji-picker');
+  if (existing) {
+    const search = existing.shadowRoot && existing.shadowRoot.querySelector('input[type="search"]');
+    if (search) { search.value = ''; search.dispatchEvent(new Event('input')); setTimeout(() => search.focus(), 50); }
+    return;
+  }
+  $('#emoji-fallback').hidden = true;
+  try {
+    if (!pickerModule) pickerModule = import(EMOJI_PICKER_URL);
+    await pickerModule;
+    const picker = document.createElement('emoji-picker');
+    picker.addEventListener('emoji-click', (e) => {
+      setEmoji(e.detail.unicode || (e.detail.emoji && e.detail.emoji.unicode) || '');
+      logAction(state, 'emoji-picked', {});
+      persist();
+    });
+    host.innerHTML = '';
+    host.appendChild(picker);
+    setTimeout(() => {
+      const search = picker.shadowRoot && picker.shadowRoot.querySelector('input[type="search"]');
+      if (search) search.focus();
+    }, 150);
+  } catch (err) {
+    pickerModule = null;
+    $('#emoji-loading').hidden = true;
+    $('#emoji-fallback').hidden = false;
+    logAction(state, 'emoji-picker-error', { error: err.name });
+    persist();
+  }
+}
+
 const PICK_FLAG = 'peel.picking';
 
 // Field names (never values) that came back from the picker, for troubleshooting.
@@ -572,7 +619,7 @@ function bind() {
   });
 
   $$('.tab').forEach((t) => t.addEventListener('click', () => { ui.kind = t.dataset.kind; renderTabs(); renderPreview(); }));
-  ['#a-name', '#a-line1', '#a-line2', '#a-city', '#a-state', '#a-zip', '#t-text', '#emoji', '#emoji-mode']
+  ['#a-name', '#a-line1', '#a-line2', '#a-city', '#a-state', '#a-zip', '#t-text', '#emoji-mode']
     .forEach((s) => $(s).addEventListener('input', renderPreview));
   $('#emoji-mode').value = state.settings.emojiMode;
   $('#emoji-mode').addEventListener('change', (e) => { state.settings.emojiMode = e.target.value; persist(); renderPreview(); });
@@ -680,6 +727,11 @@ function bind() {
     $('#btn-contact').addEventListener('click', pickContact);
   }
   $('#btn-paste').addEventListener('click', pasteAddress);
+
+  $('#btn-emoji').addEventListener('click', openEmojiPicker);
+  $('#btn-emoji-clear').addEventListener('click', () => setEmoji(''));
+  $('#btn-emoji-close').addEventListener('click', () => $('#dlg-emoji').close());
+  $('#btn-emoji-use').addEventListener('click', () => setEmoji($('#emoji-typed').value.trim()));
 }
 
 /* ---------- Start ---------- */

@@ -20,6 +20,7 @@ personal_data:
 third_party_requests:
   - GitHub Pages (hosting)
   - Google Fonts (Noto Emoji, Noto Color Emoji)
+  - jsDelivr CDN (emoji-picker-element and its emoji data, Apache-2.0)
 analytics: none
 ads: none
 accounts: none
@@ -31,5 +32,5 @@ documents:
 store_disclosures: not applicable (web app, no store listing)
 open_items:
   - Terms of use and security.txt before any public release
-  - Self-host the emoji fonts to remove the Google Fonts request (privacy and offline)
+  - Self-host the emoji fonts and emoji picker to remove third-party requests (privacy and offline)
   - Accessibility check against WCAG 2.2 AA
