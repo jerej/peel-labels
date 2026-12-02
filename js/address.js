@@ -134,32 +134,92 @@ export function parseAddressText(text) {
   return a;
 }
 
-// Minimal vCard (3.0/4.0) reader: FN/N and the first ADR.
+// vCard (2.1/3.0/4.0) reader: FN/N and the first ADR (LABEL as a fallback).
+// Android often exports an address that was typed as free text with the whole
+// thing ("123 Main St\nRaleigh, NC 27601") in one ADR part and city/state/ZIP
+// empty, sometimes quoted-printable encoded. Those are parsed like pasted text
+// so the city, state and ZIP land in their own fields (and on their own line).
+function decodeQP(v, charset) {
+  const bytes = [];
+  const s = v.replace(/=\r?\n/g, '');
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '=' && /^[0-9A-F]{2}$/i.test(s.slice(i + 1, i + 3))) { bytes.push(parseInt(s.slice(i + 1, i + 3), 16)); i += 2; } else bytes.push(s.charCodeAt(i) & 0xff);
+  }
+  try { return new TextDecoder(charset || 'utf-8').decode(new Uint8Array(bytes)); } catch (e) { return String.fromCharCode(...bytes); }
+}
+
+// Split on unescaped ';', then unescape each part. "\n" becomes a real line break.
+function vParts(v) {
+  const out = []; let cur = '';
+  for (let i = 0; i < v.length; i++) {
+    const ch = v[i];
+    if (ch === '\\' && i + 1 < v.length) {
+      const nx = v[++i];
+      cur += /n/i.test(nx) ? '\n' : nx;
+    } else if (ch === ';') { out.push(cur); cur = ''; } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
+function splitLines(v) {
+  return String(v || '').split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+
+function fromVCardAdr(p) {
+  const a = emptyAddress();
+  const [pobox, ext, street, city, region, zip] = p;
+  const streetLines = splitLines(street);
+  const extra = [...splitLines(ext), ...splitLines(pobox)];
+  if (!(city || '').trim() && !(region || '').trim() && !(zip || '').trim()) {
+    // Free-text address packed into one part: parse it like a pasted block.
+    const all = [...streetLines, ...extra];
+    const parsed = parseAddressText(all.join('\n'));
+    if (parsed.city || parsed.zip) return parsed;
+    return { ...a, line1: all[0] || '', line2: all.slice(1).join(' ') };
+  }
+  // A last line that repeats the city/state/ZIP inside the street part is dropped.
+  const rest = streetLines.slice(1).filter((l) => !LAST_LINE.test(l));
+  a.line1 = streetLines[0] || extra.shift() || '';
+  a.line2 = [...rest, ...extra].join(' ');
+  a.city = (city || '').trim();
+  a.state = stateCode(region || '');
+  a.zip = (zip || '').trim();
+  return a;
+}
+
 export function parseVCard(text) {
   const a = emptyAddress();
   if (!text) return a;
-  const unfolded = text.replace(/\r?\n[ \t]/g, '');
-  const lines = unfolded.split(/\r?\n/);
-  let n = null;
+  // Quoted-printable soft breaks first, then normal line folding.
+  const unfolded = text.replace(/=\r?\n(?=[^\r\n])/g, '=\n').replace(/\r?\n[ \t]/g, '');
+  const lines = unfolded.replace(/=\n/g, '').split(/\r?\n/);
+  let n = null, adr = null, label = null;
   for (const raw of lines) {
     const idx = raw.indexOf(':');
     if (idx < 0) continue;
     const key = raw.slice(0, idx).toUpperCase();
-    const val = raw.slice(idx + 1).replace(/\\,/g, ',').replace(/\\n/gi, ' ').replace(/\\;/g, ';');
-    const base = key.split(';')[0].split('.').pop();
-    if (base === 'FN' && !a.name) a.name = val.trim();
-    if (base === 'N' && !n) n = val.split(';');
-    if (base === 'ADR' && !a.line1) {
-      const p = val.split(';');
-      const street = (p[2] || '').split(/\n/);
-      a.line1 = (street[0] || '').trim();
-      a.line2 = [p[1], street.slice(1).join(' ')].filter(Boolean).join(' ').trim();
-      a.city = (p[3] || '').trim();
-      a.state = stateCode(p[4] || '');
-      a.zip = (p[5] || '').trim();
+    let val = raw.slice(idx + 1);
+    if (/ENCODING=QUOTED-PRINTABLE|;QUOTED-PRINTABLE/.test(key)) {
+      const cs = (key.match(/CHARSET=([^;:]+)/) || [])[1];
+      val = decodeQP(val, cs);
     }
+    const base = key.split(';')[0].split('.').pop();
+    if (base === 'FN' && !a.name) a.name = vParts(val).join(';').trim();
+    if (base === 'N' && !n) n = vParts(val);
+    if (base === 'ADR' && !adr) adr = vParts(val);
+    if (base === 'LABEL' && !label) label = vParts(val).join(';');
   }
   if (!a.name && n) a.name = [n[1], n[0]].filter(Boolean).join(' ').trim();
+  let addr = adr ? fromVCardAdr(adr) : null;
+  if ((!addr || !(addr.city || addr.zip)) && label) {
+    const fromLabel = parseAddressText(splitLines(label).join('\n'));
+    if (fromLabel.city || fromLabel.zip) addr = fromLabel;
+  }
+  if (addr) {
+    a.line1 = addr.line1; a.line2 = addr.line2; a.city = addr.city; a.state = addr.state; a.zip = addr.zip;
+    if (!a.name && addr.name) a.name = addr.name;
+  }
   return a;
 }
 

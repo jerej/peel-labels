@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3 — 2026-12-02
+
+- Contacts shared as a vCard: when the contact's address was saved as free text, Android puts the whole address (street and "City, ST ZIP") in one vCard field and leaves city, state and ZIP empty. Peel now splits it, so the city, state and ZIP go in their own fields and print on their own line. Quoted-printable vCards (vCard 2.1) and the LABEL field are read too.
+- The sheet map now shows the return address on labels that carry it (small, top left, with the To address below and indented), matching the print.
+
 ## 0.4.2 — 2026-12-02
 
 - Waitlist form: optional "I'm open to a 15-minute chat" checkbox. Checking it shows how they'd like to meet: Zoom (the default, with a scheduling link sent by email), Google Meet, Microsoft Teams, a phone call (asks for a number) or something else (free text). The submission adds `chat`, `chatMethod` and `chatContact`, and its email subject says "(open to a chat)".
