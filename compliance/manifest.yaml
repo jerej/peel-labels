@@ -1,7 +1,7 @@
 # Built against the legal-compliance-baseline skill.
 project: peel-labels
 baseline_version: 2026.11
-last_reviewed: 2026-11-29
+last_reviewed: 2026-12-02
 stage: beta (waitlist page and small public beta, Dec 2026)
 entity: individual (Jere Julian); form an LLC before any public release
 markets: [US]
@@ -28,7 +28,7 @@ analytics: none
 ads: none
 accounts: none
 documents:
-  privacy: {path: privacy.html + PRIVACY.md, version: 0.2, effective: 2026-11-29}
+  privacy: {path: privacy.html + PRIVACY.md, version: 0.3, effective: 2026-12-02}
   terms: {status: todo, note: needed before public release}
   trademark_notice: {path: README.md}
   security_txt: {status: todo, note: add before public release}

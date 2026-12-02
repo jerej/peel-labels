@@ -1,6 +1,6 @@
 # Peel privacy notice
 
-Effective: 2026-11-29 · Version 0.2 (beta)
+Effective: 2026-12-02 · Version 0.3 (beta)
 
 **Summary:** Peel runs entirely in your browser. There is no account, no server database and no analytics. Your addresses stay on your device.
 
@@ -22,7 +22,7 @@ Effective: 2026-11-29 · Version 0.2 (beta)
 
 ## If you join the waitlist
 
-The waitlist page asks for your email and a few optional answers (what you'd print, your devices and printer, and whether you want the beta or to reserve Pro). Formspree delivers them to Peel's developer by email. They're used only to measure interest and to send Peel launch and beta news. We delete waitlist details after the launch decision, or sooner if you ask, and never sell or share them. The waitlist page may count visits with GoatCounter, which uses no cookies and stores no personal data.
+The waitlist page asks for your email and a few optional answers (what you'd print, your devices and printer, whether you want the beta or to reserve Pro, and whether you're open to a 15-minute chat, how you'd like to meet, and a phone number if you choose a phone call). Formspree delivers them to Peel's developer by email. They're used only to measure interest, to send Peel launch and beta news, and to set up the chat if you asked for one. We delete waitlist details after the launch decision, or sooner if you ask, and never sell or share them. The waitlist page may count visits with GoatCounter, which uses no cookies and stores no personal data.
 
 ## Your choices
 
