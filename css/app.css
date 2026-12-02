@@ -93,6 +93,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .cell.picked { outline: 3px solid var(--pick); outline-offset: -3px; }
 .cell .num { position: absolute; top: 1px; right: 3px; font-size: 8px; color: #8a939d; }
 .cell .mini { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell.combo { justify-content: flex-start; padding: 4px 5px; }
+.cell .mini-from { font-size: 6.5px; line-height: 1.15; color: #555; }
+.cell .mini-to { margin: 0.6em 0 0 30%; line-height: 1.15; }
 .sheet-id { position: absolute; left: 6%; top: 1.2%; font-size: 8px; color: #8a939d; }
 
 .live-preview {

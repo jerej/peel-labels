@@ -3,7 +3,7 @@ import { addressLines, parseAddressText, parseVCard, fromContactPicker, firstPic
 import { loadState, saveState, importState, logAction, newSheet, activeSheet, freeCount } from './store.js';
 import { CONFIG, submitForm } from './config.js';
 
-export const VERSION = '0.4.2';
+export const VERSION = '0.4.3';
 const EMOJI_PICKER_URL = 'https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js';
 const ISSUES_URL = 'https://github.com/jerej/peel-labels/issues/new';
 
@@ -86,9 +86,15 @@ function renderMap() {
     const r = Math.floor(i / sp.cols), c = i % sp.cols;
     const x = sp.left + c * sp.hPitch, y = sp.top + r * sp.vPitch;
     const item = byCell.get(i);
-    const cls = ['cell', st === 'used' ? 'used' : '', item ? 'planned' : '', ui.picked.has(i) ? 'picked' : ''].join(' ');
-    const mini = item ? item.lines.slice(0, sp.h >= 1 ? 2 : 1).map((l) => `<div class="mini">${esc(l)}</div>`).join('') : '';
-    const label = `Label ${i + 1}, ${st === 'used' ? 'used' : item ? 'will print: ' + item.lines[0] : 'free'}`;
+    const combo = Boolean(item && item.fromLines && item.fromLines.length);
+    const cls = ['cell', st === 'used' ? 'used' : '', item ? 'planned' : '', ui.picked.has(i) ? 'picked' : '', combo ? 'combo' : ''].join(' ');
+    // A label with the return address on it shows both, laid out like the print:
+    // return address small at top left, To address below and indented.
+    const mini = !item ? '' : combo
+      ? `<div class="mini-from">${item.fromLines.map((l) => `<div class="mini">${esc(l)}</div>`).join('')}</div>
+        <div class="mini-to">${item.lines.map((l) => `<div class="mini">${esc(l)}</div>`).join('')}</div>`
+      : item.lines.slice(0, sp.h >= 1 ? 2 : 1).map((l) => `<div class="mini">${esc(l)}</div>`).join('');
+    const label = `Label ${i + 1}, ${st === 'used' ? 'used' : item ? 'will print: ' + item.lines[0] + (combo ? ', with your return address' : '') : 'free'}`;
     html += `<button type="button" class="${cls}" data-cell="${i}" aria-label="${esc(label)}"
       style="left:${pct(x, sp.page.w)};top:${pct(y, sp.page.h)};width:${pct(sp.w, sp.page.w)};height:${pct(sp.h, sp.page.h)}">
       ${sp.cols * sp.rows <= 30 ? `<span class="num">${i + 1}</span>` : ''}${mini}</button>`;
