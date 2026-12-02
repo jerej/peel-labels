@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.2 — 2026-12-02
+
+- Waitlist form: optional "I'm open to a 15-minute chat" checkbox. Checking it shows how they'd like to meet: Zoom (the default, with a scheduling link sent by email), Google Meet, Microsoft Teams, a phone call (asks for a number) or something else (free text). The submission adds `chat`, `chatMethod` and `chatContact`, and its email subject says "(open to a chat)".
+- Privacy notice v0.3 covers the chat opt-in and the optional phone number.
+
 ## 0.4.1 — 2026-11-30
 
 - Waitlist and feedback forms switched on (Formspree), and cookieless visit counting on the landing page (GoatCounter: peel-labels).

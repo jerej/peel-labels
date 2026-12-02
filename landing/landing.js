@@ -64,6 +64,34 @@ const form = document.getElementById('waitlist-form');
 const msg = document.getElementById('join-msg');
 const btn = document.getElementById('join-btn');
 
+/* Optional 15-minute chat: show the meeting options only when asked for. */
+const chatBox = document.getElementById('chat-box');
+const chatDetails = document.getElementById('chat-details');
+const chatContactWrap = document.getElementById('chat-contact-wrap');
+const chatContactLabel = document.getElementById('chat-contact-label');
+const chatContact = document.getElementById('chat-contact');
+const CONTACT_PROMPTS = {
+  phone: { label: 'Phone number', type: 'tel', autocomplete: 'tel', placeholder: '' },
+  other: { label: 'What works for you?', type: 'text', autocomplete: 'off', placeholder: 'e.g. FaceTime, WhatsApp, Slack huddle' },
+};
+
+function updateChat() {
+  chatDetails.hidden = !chatBox.checked;
+  chatBox.setAttribute('aria-expanded', String(chatBox.checked));
+  const method = (form.querySelector('input[name="chatMethod"]:checked') || {}).value;
+  const prompt = CONTACT_PROMPTS[method];
+  chatContactWrap.hidden = !prompt;
+  if (prompt) {
+    chatContactLabel.textContent = prompt.label;
+    chatContact.type = prompt.type;
+    chatContact.autocomplete = prompt.autocomplete;
+    chatContact.placeholder = prompt.placeholder;
+  }
+}
+chatBox.addEventListener('change', updateChat);
+form.querySelectorAll('input[name="chatMethod"]').forEach((r) => r.addEventListener('change', updateChat));
+updateChat();
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   const fd = new FormData(form);
@@ -75,6 +103,14 @@ form.addEventListener('submit', async (e) => {
     form.email.focus();
     return;
   }
+  if (chatBox.checked && !chatContactWrap.hidden && !chatContact.value.trim()) {
+    msg.textContent = chatContact.type === 'tel'
+      ? 'Add a phone number for the chat, or pick another way to meet.'
+      : 'Say how you would like to meet, or pick one of the options.';
+    msg.classList.add('err');
+    chatContact.focus();
+    return;
+  }
   const data = {
     email,
     uses: fd.getAll('uses').join(', '),
@@ -83,18 +119,22 @@ form.addEventListener('submit', async (e) => {
     printer: String(fd.get('printer') || '').trim(),
     beta: fd.get('beta') === 'yes',
     reservePro: fd.get('reservePro') === 'yes',
+    chat: fd.get('chat') === 'yes',
+    chatMethod: fd.get('chat') === 'yes' ? fd.get('chatMethod') || 'zoom' : '',
+    chatContact: fd.get('chat') === 'yes' && CONTACT_PROMPTS[fd.get('chatMethod')] ? String(fd.get('chatContact') || '').trim() : '',
     source: document.referrer ? new URL(document.referrer).hostname : 'direct',
     campaign: new URLSearchParams(location.search).get('utm_source') || '',
-    _subject: 'Peel waitlist signup',
+    _subject: fd.get('chat') === 'yes' ? 'Peel waitlist signup (open to a chat)' : 'Peel waitlist signup',
   };
   btn.disabled = true;
   btn.textContent = 'Joining…';
   try {
     await submitForm(CONFIG.waitlistFormId, data);
     form.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
-    msg.textContent = data.beta
+    msg.textContent = (data.beta
       ? "You're on the list. Watch for a beta invite in early December."
-      : "You're on the list. We'll email you when Peel launches.";
+      : "You're on the list. We'll email you when Peel launches.")
+      + (data.chat ? ' Thanks for offering to chat. Look for an email with a link to pick a time.' : '');
     msg.classList.add('ok');
     btn.textContent = 'Joined';
   } catch (err) {
