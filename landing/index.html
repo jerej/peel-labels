@@ -142,6 +142,21 @@
         <label class="check"><input type="checkbox" name="beta" value="yes"> I'd like to try the beta for holiday cards this December</label>
         <label class="check"><input type="checkbox" name="reservePro" value="yes" id="reserve-box"> Reserve Pro at the early price (no payment now)</label>
 
+        <label class="check"><input type="checkbox" name="chat" value="yes" id="chat-box" aria-controls="chat-more" aria-expanded="false"> I'm open to a 15-minute chat about how I'd use Peel</label>
+        <div class="chat-more" id="chat-more" hidden>
+          <p class="fine">Jere will email you a scheduling link and meet on Zoom unless you'd rather use something else.</p>
+          <fieldset>
+            <legend>How would you like to talk?</legend>
+            <label class="check"><input type="radio" name="chatMethod" value="zoom" checked> Zoom</label>
+            <label class="check"><input type="radio" name="chatMethod" value="google-meet"> Google Meet</label>
+            <label class="check"><input type="radio" name="chatMethod" value="phone"> Phone call</label>
+            <label class="check"><input type="radio" name="chatMethod" value="other"> Something else</label>
+          </fieldset>
+          <label class="field">Anything that helps us set it up <span class="opt">(optional)</span>
+            <input type="text" name="chatNote" autocomplete="off" placeholder="e.g. a phone number, Teams, weekday evenings ET">
+          </label>
+        </div>
+
         <p class="fine">We use your email only for Peel launch and beta news, and delete it on request. <a href="../privacy.html">Privacy notice</a>.</p>
         <button class="btn primary" type="submit" id="join-btn">Join the waitlist</button>
         <p id="join-msg" class="msg" role="status" aria-live="polite"></p>

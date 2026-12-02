@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2 — 2026-12-02
+
+- Waitlist form: new optional "I'm open to a 15-minute chat" box. Ticking it asks how they'd like to talk (Zoom by default, Google Meet, phone, or something else) with an optional note, and these arrive with the sign-up email. Privacy notice mentions it.
+
 ## 0.4.1 — 2026-11-30
 
 - Waitlist and feedback forms switched on (Formspree), and cookieless visit counting on the landing page (GoatCounter: peel-labels).

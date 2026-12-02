@@ -61,6 +61,12 @@ document.getElementById('reserve-link').addEventListener('click', () => {
 });
 
 const form = document.getElementById('waitlist-form');
+const chatBox = document.getElementById('chat-box');
+const chatMore = document.getElementById('chat-more');
+chatBox.addEventListener('change', () => {
+  chatMore.hidden = !chatBox.checked;
+  chatBox.setAttribute('aria-expanded', String(chatBox.checked));
+});
 const msg = document.getElementById('join-msg');
 const btn = document.getElementById('join-btn');
 
@@ -83,6 +89,9 @@ form.addEventListener('submit', async (e) => {
     printer: String(fd.get('printer') || '').trim(),
     beta: fd.get('beta') === 'yes',
     reservePro: fd.get('reservePro') === 'yes',
+    chat: fd.get('chat') === 'yes',
+    chatMethod: fd.get('chat') === 'yes' ? fd.get('chatMethod') || 'zoom' : '',
+    chatNote: fd.get('chat') === 'yes' ? String(fd.get('chatNote') || '').trim() : '',
     source: document.referrer ? new URL(document.referrer).hostname : 'direct',
     campaign: new URLSearchParams(location.search).get('utm_source') || '',
     _subject: 'Peel waitlist signup',
@@ -92,9 +101,10 @@ form.addEventListener('submit', async (e) => {
   try {
     await submitForm(CONFIG.waitlistFormId, data);
     form.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
-    msg.textContent = data.beta
+    msg.textContent = (data.beta
       ? "You're on the list. Watch for a beta invite in early December."
-      : "You're on the list. We'll email you when Peel launches.";
+      : "You're on the list. We'll email you when Peel launches.")
+      + (data.chat ? ' Thanks for offering to chat. Jere will email you a scheduling link.' : '');
     msg.classList.add('ok');
     btn.textContent = 'Joined';
   } catch (err) {
