@@ -1,0 +1,16 @@
+# Weekly version updates for the GitHub Actions in .github/workflows (the
+# site has no package dependencies). Minor and patch bumps are grouped into
+# one PR; major bumps get their own PRs so they can be reviewed separately.
+# Security updates are unaffected: they still open as soon as an alert
+# appears.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
